@@ -1,0 +1,12 @@
+# Large Kaggle datasets
+nfl-big-data-bowl-2027/*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Mac system files
+.DS_Store
+
+# Jupyter notebooks checkpoints
+.ipynb_checkpoints/
