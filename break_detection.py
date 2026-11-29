@@ -10,7 +10,12 @@ df_wr = df_wr.groupby(["event_id","nfl_id","draft_year","drill_type","drill_name
 "x":list, "y":list, "s":list, "a":list,"dis":list, "dir":list
 }).reset_index()
 
-def calculate_break_point(angle_list,window_size): 
+#manipulate these values to test algorithm and find optimal window/baseline!
+window_size = 3 #How many frames before should I look at? How do I decide upon this?
+row_num = 95 
+baseline = 30  #this baseline should be fixed but idk to value
+
+def calculate_break_point(angle_list,window_size, baseline): 
     break_indices = []
     angle_list = angle_list.copy()
     max_angular_diff = 0
@@ -26,7 +31,7 @@ def calculate_break_point(angle_list,window_size):
             max_angular_diff = angular_diff
             max_index = i 
     break_indices.append(max_index)
-    baseline = 20 #this baseline should be fixed but idk to value
+    
     #foward loop to get nearby frame indices
     m = max_index
     while m < len(angle_list) - window_size:
@@ -54,19 +59,34 @@ def calculate_break_point(angle_list,window_size):
     return break_indices
 
 #testing function/visualization
-points = calculate_break_point(df_wr.iloc[9]["dir"],5) #How many frames before should I 
-#look at? How do I decide upon this?
+points = calculate_break_point(df_wr.iloc[row_num]["dir"],window_size,baseline) 
 print(points)
-route = df_wr.iloc[9]
 
+#plot route/cut points
+route = df_wr.iloc[row_num]
 plt.figure(figsize=(10, 6))
 plt.plot(route["y"], route["x"], marker=".", markersize=3)
-
 for i in points:
     plt.scatter(route["y"][i], route["x"][i], color="red")
-
 plt.xlabel("X")
 plt.ylabel("Y")
 plt.title(route["drill_name"])
-plt.axis("equal")
-plt.show()    
+plt.axis("equal")  
+
+#Calculate avg frames per cut to see if realistic
+route_cut_lengths = {}
+for _, row in df_wr.iterrows():
+    angles = row["dir"]
+    cut_indices = calculate_break_point(angles, window_size,baseline)
+    # Number of frames in the cut
+    cut_length = len(cut_indices)
+    route = row["drill_name"]
+    if route not in route_cut_lengths:
+        route_cut_lengths[route] = []
+    route_cut_lengths[route].append(cut_length)
+
+for route, lengths in route_cut_lengths.items():
+    print(f"{route}: {np.mean(lengths):.2f} frames")
+
+#show graph
+plt.show()  
