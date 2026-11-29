@@ -26,7 +26,7 @@ def calculate_break_point(angle_list,window_size):
             max_angular_diff = angular_diff
             max_index = i 
     break_indices.append(max_index)
-    baseline = 20 #this baseline should be fixed but idk value
+    baseline = 20 #this baseline should be fixed but idk to value
     #foward loop to get nearby frame indices
     m = max_index
     while m < len(angle_list) - window_size:
@@ -54,10 +54,10 @@ def calculate_break_point(angle_list,window_size):
     return break_indices
 
 #testing function/visualization
-points = calculate_break_point(df_wr.iloc[9]["dir"],5)
+points = calculate_break_point(df_wr.iloc[9]["dir"],5) #How many frames before should I 
+#look at? How do I decide upon this?
 print(points)
 route = df_wr.iloc[9]
-
 
 plt.figure(figsize=(10, 6))
 plt.plot(route["y"], route["x"], marker=".", markersize=3)
