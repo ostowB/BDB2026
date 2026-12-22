@@ -2,17 +2,31 @@ import pandas as pd
 import numpy as np
 from scipy.stats import circmean
 import matplotlib.pyplot as plt
-#import and seperate data
+# GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
+BER_ROUTES = {
+    "SLANT_ROUTE_LEFT": "SLANT",
+    "SPEED_OUT_LEFT": "OUT",
+    "SPEED_OUT_ROUTE_LEFT": "OUT",
+    "CURL_ROUTE_RIGHT": "HITCH",
+}
+RSCR_ROUTES = {**BER_ROUTES, "GO_ROUTE_RIGHT": "GO"}
+
 df = pd.read_csv("nfl-big-data-bowl-2027/combine_tracking.csv")
-routes = ['SLANT_ROUTE_LEFT', 'SPEED_OUT_ROUTE_LEFT','CURL_ROUTE_RIGHT','SLOT_SAIL_ROUTE_RIGHT']
-df_wr = df.loc[(df["drill_type"]=="SKILL_DRILLS_WR") & (df["drill_name"].isin(routes))].copy()
-df_wr = df_wr.groupby(["event_id","nfl_id","draft_year","drill_type","drill_name","attempt","entity_type"]).agg({
-"x":list, "y":list, "s":list, "a":list,"dis":list, "dir":list
-}).reset_index()
+frames = df.loc[
+    df["drill_type"].eq("SKILL_DRILLS_WR")
+    & df["entity_type"].eq("PLAYER")
+    & df["drill_name"].isin(RSCR_ROUTES)
+].sort_values("time")
+attempt_keys = ["event_id", "nfl_id", "draft_year", "drill_type", "drill_name", "attempt", "entity_type"]
+df_stems = frames.groupby(attempt_keys, as_index=False).agg(
+    {field: list for field in ["time", "x", "y", "s", "a", "dis", "dir"]}
+)
+df_stems["route_ran"] = df_stems["drill_name"].map(RSCR_ROUTES)
+df_wr = df_stems.loc[df_stems["drill_name"].isin(BER_ROUTES)].copy().reset_index(drop=True)
 
 #manipulate these values to test algorithm and find optimal window/baseline!
 window_size = 4  #How many frames should I look at? How do I decide upon this? (4 good)
-row_num = 45
+row_num = 101
 baseline = 30  #this baseline should be fixed but idk to value (30 good)
 
 def calculate_break_point(angle_list,window_size, baseline): 
