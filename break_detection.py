@@ -1,6 +1,5 @@
 import pandas as pd 
 import numpy as np
-from scipy.stats import circmean
 import matplotlib.pyplot as plt
 # GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
 BER_ROUTES = {
@@ -24,84 +23,95 @@ df_stems = frames.groupby(attempt_keys, as_index=False).agg(
 df_stems["route_ran"] = df_stems["drill_name"].map(RSCR_ROUTES)
 df_wr = df_stems.loc[df_stems["drill_name"].isin(BER_ROUTES)].copy().reset_index(drop=True)
 
-#manipulate these values to test algorithm and find optimal window/baseline!
-window_size = 4  #How many frames should I look at? How do I decide upon this? (4 good)
-row_num = 101
-baseline = 30  #this baseline should be fixed but idk to value (30 good)
+FRAME_SECONDS = 0.1
+MIN_START_SPEED_YPS = 2.0
+# Provisional inclusive ranges for the midpoint of a turn, in downfield yards.
+BREAK_DEPTH_YARDS = {
+    "SLANT": (2, 7),
+    "OUT": (5, 15),
+    "HITCH": (9, 14),
+}
+# Signed heading change for the current Combine drills. Both Out labels turn left.
+EXPECTED_DIRECTION = {"SLANT": 1, "OUT": -1, "HITCH": -1}
 
-def calculate_break_point(angle_list,window_size, baseline): 
-    break_indices = []
-    angle_list = angle_list.copy()
-    max_angular_diff = 0
-    max_index = 0 
-    #find the index of the frame with the greatest cut
-    for i in range(window_size,len(angle_list)-window_size): 
-        before = angle_list[i-window_size:i]
-        after = angle_list[i+1:i+window_size+1]
-        before_avg = circmean(before, high=360, low=0)
-        after_avg = circmean(after, high=360, low=0)
-        angular_diff = (after_avg - before_avg + 180) % 360 - 180
-        if abs(angular_diff)>abs(max_angular_diff): 
-            max_angular_diff = angular_diff
-            max_index = i 
-    break_indices.append(max_index)
-    
-    #foward loop to get nearby frame indices
-    m = max_index
-    while m < len(angle_list)-window_size-1:
-        m+=1
-        before = angle_list[m-window_size:m]
-        after = angle_list[m+1:m+window_size+1]
-        before_avg = circmean(before, high=360, low=0)
-        after_avg = circmean(after, high=360, low=0)
-        angular_diff = (after_avg - before_avg + 180) % 360 - 180
-        if abs(angular_diff) < abs(baseline):
-            break
-        break_indices.append(m)
-    #backwards loop to get nearby frame indices
-    n = max_index
-    while n>window_size:
-        n-=1
-        before = angle_list[n-window_size:n]
-        after = angle_list[n+1:n+window_size+1]
-        before_avg = circmean(before, high=360, low=0)
-        after_avg = circmean(after, high=360, low=0)
-        angular_diff = (after_avg - before_avg + 180) % 360 - 180
-        if abs(angular_diff) < abs(baseline):
-            break
-        break_indices.insert(0,n)
-    return break_indices
+def curl_down_frame(angles, x, first, last):
+    """Find the first negative turn through 270° (toward the start of the route)."""
+    for i in range(first, last):
+        if x[i + 1] - x[0] < BREAK_DEPTH_YARDS["HITCH"][0]:
+            continue
+        # A turn from 5° to 260° crosses 360° before reaching 270°.
+        change = (angles[i + 1] - angles[i] + 180) % 360 - 180
+        distance_to_down = (angles[i] - 270) % 360
+        if change < 0 and distance_to_down <= -change:
+            return i if distance_to_down <= -change / 2 else i + 1
+    return None
 
-if __name__ == "__main__":
-    #testing function/visualization
-    points = calculate_break_point(df_wr.iloc[row_num]["dir"],window_size,baseline) 
-    print(points)
 
-    #plot route/cut points
-    route = df_wr.iloc[row_num]
-    plt.figure(figsize=(10, 6))
-    plt.plot(route["y"], route["x"], marker=".", markersize=3)
-    for i in points:
-        plt.scatter(route["y"][i], route["x"][i], color="red")
-    plt.xlabel("X")
-    plt.ylabel("Y")
-    plt.title(route["drill_name"])
-    plt.axis("equal")  
+def calculate_break_point(angle_list, speeds, x, route_ran, min_start_speed=MIN_START_SPEED_YPS):
+    """Return [stem, break, exit] as three lists of zero-based frame indices.
+    Each interval belongs to its ending frame. Frame zero starts the stem.
+    If no break is detected, all frames stay in the stem.
+    """
+    if not len(x) == len(speeds) == len(angle_list):
+        raise ValueError("Expected one speed and x coordinate per direction frame.")
+    min_depth, max_depth = BREAK_DEPTH_YARDS[route_ran]
+    expected_direction = EXPECTED_DIRECTION[route_ran]
 
-    #Calculate avg frames per cut to see if realistic
-    route_cut_lengths = {}
-    for _, row in df_wr.iterrows():
-        angles = row["dir"]
-        cut_indices = calculate_break_point(angles, window_size,baseline)
-        # Number of frames in the cut
-        cut_length = len(cut_indices)
-        route = row["drill_name"]
-        if route not in route_cut_lengths:
-            route_cut_lengths[route] = []
-        route_cut_lengths[route].append(cut_length)
+    # Wait for the receiver to get moving. Keep later braking in the search.
+    first_running_frame = 0
+    while first_running_frame < len(speeds) and speeds[first_running_frame] < min_start_speed:
+        first_running_frame += 1
 
-    for route, lengths in route_cut_lengths.items():
-        print(f"{route}: {np.mean(lengths):.2f} frames")
+    # Skip trailing slow frames without filtering out braking within the route.
+    last_running_frame = len(speeds) - 1
+    while last_running_frame >= first_running_frame and speeds[last_running_frame] < min_start_speed:
+        last_running_frame -= 1
 
-    #show graph
-    plt.show()  
+    # Velocity at index i describes the turn from frame i to frame i + 1.
+    angular_velocities = []
+    for i in range(len(angle_list) - 1):
+        change = (angle_list[i + 1] - angle_list[i] + 180) % 360 - 180
+        angular_velocities.append(change / FRAME_SECONDS)
+    # If no candidate improves on straight movement, return no break.
+    lowest_cost = sum(velocity ** 2 for velocity in angular_velocities)
+    best_frames = []
+    # Leave one or more intervals for both the stem and the exit.
+    # Interval i ends at frame i + 1, so last_running_frame is the exclusive limit.
+    stop = min(last_running_frame, len(angular_velocities) - 1)
+    curl_end = None
+    if route_ran == "HITCH":
+        curl_end = curl_down_frame(angle_list, x, first_running_frame, stop)
+    for start in range(max(1, first_running_frame), stop):
+        for end in range(start, stop):
+            # For looping curls, the rest of the circle belongs to the exit.
+            if curl_end is not None and end + 1 != curl_end:
+                continue
+            # The turn spans frames start through end + 1. Check its center
+            # so a valid cut can begin or finish outside the depth window.
+            midpoint = (start + end + 1) // 2
+            depth = x[midpoint] - x[0]
+            if not min_depth <= depth <= max_depth:
+                continue
+            turn = angular_velocities[start:end + 1]
+            # Require the correct net turn, allowing brief corrections within it.
+            total_turn = sum(turn)
+            if total_turn * expected_direction <= 0:
+                continue
+            stem = angular_velocities[:start]
+            exit_segment = angular_velocities[end + 1:]
+            # Stem and exit should stay near zero. The turn has its own mean.
+            mean_turn = total_turn / len(turn)
+            stem_cost = sum(velocity ** 2 for velocity in stem)
+            break_cost = sum((velocity - mean_turn) ** 2 for velocity in turn)
+            exit_cost = sum(velocity ** 2 for velocity in exit_segment)
+            # Sum and compare costs.
+            total_cost = stem_cost + break_cost + exit_cost
+            if total_cost < lowest_cost:
+                lowest_cost = total_cost
+                best_frames = list(range(start + 1, end + 2))
+
+    if not best_frames:
+        return [list(range(len(angle_list))), [], []]
+    stem_points = list(range(best_frames[0]))
+    exit_points = list(range(best_frames[-1] + 1, len(angle_list)))
+    return [stem_points, best_frames, exit_points]

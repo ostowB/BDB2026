@@ -1,25 +1,29 @@
 import pandas as pd 
-from break_detection import BER_ROUTES, calculate_break_point, df_wr, window_size, baseline
-df_wr["break_duration"] = 0.0
-#One issue is that if any cuts are only 1 frame long then angular velo = 0 
-#I just calculate all angular velo using one frame before and one frame after the cut 
-df_wr["angular_velo"] = 0.0
-df_wr["speed_retention_%"] = 0.0
+from break_detection import BER_ROUTES, FRAME_SECONDS, calculate_break_point, df_wr
 
-#loops through df_wr to calculate inputs for BER
-for index, row in df_wr.iterrows(): 
-    break_points = calculate_break_point(row["dir"],window_size,baseline)
-    df_wr.loc[index,"break_duration"] = len(break_points) * 0.1
-    angular_diff = (row["dir"][break_points[-1]+1] - row["dir"][break_points[0]-1] + 180) % 360 - 180
-    df_wr.loc[index,"angular_velo"] = angular_diff/((len(break_points)) * 0.1)
-    exit_speed = row["s"][break_points[-1]+1]
-    enter_speed = 0
-    i = 0
-    while i<break_points[0]: 
-        if row["s"][i] > enter_speed:
-            enter_speed = row["s"][i]
-        i+=1
-    df_wr.loc[index, "speed_retention_%"] = ((exit_speed-enter_speed)/enter_speed)*100
+df_wr["break_duration"] = float("nan")
+df_wr["angular_velo"] = float("nan")
+df_wr["speed_retention_%"] = float("nan")
+
+for index, row in df_wr.iterrows():
+    _, break_points, _ = calculate_break_point(
+        row["dir"], row["s"], row["x"], row["route_ran"]
+    )
+    if not break_points:
+        continue
+
+    duration = len(break_points) * FRAME_SECONDS
+    # Each returned index ends one interval, including one-frame turns.
+    angles = row["dir"]
+    total_turn = sum((angles[i] - angles[i - 1] + 180) % 360 - 180 for i in break_points)
+    df_wr.loc[index, "break_duration"] = duration
+    df_wr.loc[index, "angular_velo"] = total_turn / duration
+
+    exit_speed = row["s"][break_points[-1] + 1]
+    enter_speed = max(row["s"][:break_points[0]])
+    if enter_speed > 0:
+        df_wr.loc[index, "speed_retention_%"] = ((exit_speed - enter_speed) / enter_speed) * 100
+
 # Pool repetitions within each WR and mapped route, including both OUT labels.
 player_combine = df_wr.groupby(["nfl_id", "route_ran"], as_index=False).agg(
     break_duration=("break_duration", "mean"),
