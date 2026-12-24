@@ -1,12 +1,40 @@
-import pandas as pd 
-from break_detection import BER_ROUTES, FRAME_SECONDS, calculate_break_point, df_wr
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from route_segmentation import FRAME_SECONDS, segment_route
 
+# GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
+BER_ROUTES = {
+    "SLANT_ROUTE_LEFT": "SLANT",
+    "SPEED_OUT_LEFT": "OUT",
+    "SPEED_OUT_ROUTE_LEFT": "OUT",
+    "CURL_ROUTE_RIGHT": "HITCH",
+}
+RSCR_ROUTES = {**BER_ROUTES, "GO_ROUTE_RIGHT": "GO"}
+
+def load_combine_attempts():
+    """Return all stem attempts and the subset with directional breaks."""
+    tracking = pd.read_csv("nfl-big-data-bowl-2027/combine_tracking.csv")
+    frames = tracking.loc[
+        tracking["drill_type"].eq("SKILL_DRILLS_WR")
+        & tracking["entity_type"].eq("PLAYER")
+        & tracking["drill_name"].isin(RSCR_ROUTES)
+    ].sort_values("time")
+    attempt_keys = ["event_id", "nfl_id", "draft_year", "drill_type", "drill_name", "attempt", "entity_type"]
+    df_stems = frames.groupby(attempt_keys, as_index=False).agg(
+        {field: list for field in ["time", "x", "y", "s", "a", "dis", "dir"]}
+    )
+    df_stems["route_ran"] = df_stems["drill_name"].map(RSCR_ROUTES)
+    df_wr = df_stems.loc[df_stems["drill_name"].isin(BER_ROUTES)].copy().reset_index(drop=True)
+    return df_stems, df_wr
+
+
+df_stems, df_wr = load_combine_attempts()
 df_wr["break_duration"] = float("nan")
 df_wr["angular_velo"] = float("nan")
 df_wr["speed_retention_%"] = float("nan")
 
 for index, row in df_wr.iterrows():
-    _, break_points, _ = calculate_break_point(
+    _, break_points, _ = segment_route(
         row["dir"], row["s"], row["x"], row["route_ran"]
     )
     if not break_points:
@@ -20,9 +48,9 @@ for index, row in df_wr.iterrows():
     df_wr.loc[index, "angular_velo"] = total_turn / duration
 
     exit_speed = row["s"][break_points[-1] + 1]
-    enter_speed = max(row["s"][:break_points[0]])
-    if enter_speed > 0:
-        df_wr.loc[index, "speed_retention_%"] = ((exit_speed - enter_speed) / enter_speed) * 100
+    entry_speed = max(row["s"][:break_points[0]])
+    if entry_speed > 0:
+        df_wr.loc[index, "speed_retention_%"] = ((exit_speed - entry_speed) / entry_speed) * 100
 
 # Pool repetitions within each WR and mapped route, including both OUT labels.
 player_combine = df_wr.groupby(["nfl_id", "route_ran"], as_index=False).agg(
@@ -41,11 +69,7 @@ target = "separation_at_pass_forward"
 games = pd.read_csv("nfl-big-data-bowl-2027/games.csv", usecols=["game_id", "season_type", "season"])
 plays = pd.read_csv("nfl-big-data-bowl-2027/player_play.csv", usecols=keys + ["game_id", "play_id", target])
 plays = plays.loc[plays["route_ran"].isin(BER_ROUTES.values())].dropna(subset=[target, "team_coverage_type"])
-plays = plays.merge(games.loc[games["season_type"].eq("REG")], on="game_id", validate="many_to_one")
-unknown = set(plays["team_coverage_type"]) - set(COVERAGE_TYPES)
-if unknown:
-    raise ValueError(f"Review unexpected coverage labels: {unknown}")
-plays["team_coverage_type"] = pd.Categorical(plays["team_coverage_type"], categories=COVERAGE_TYPES)
+plays = plays.merge(games.loc[games["season_type"].eq("REG")], on="game_id")
 
 players = pd.read_csv("nfl-big-data-bowl-2027/players.csv")
 df_names = players.loc[players["nfl_position"].eq("WR"), ["nfl_id", "display_name"]]
@@ -53,7 +77,7 @@ df_names = players.loc[players["nfl_position"].eq("WR"), ["nfl_id", "display_nam
 df_plays = plays.merge(df_names, on="nfl_id", validate="many_to_one").merge(
     player_combine, on=["nfl_id", "route_ran"], validate="many_to_one"
 )
-df_game = df_plays.groupby(keys, observed=True, as_index=False).agg(
+df_game = df_plays.groupby(keys, as_index=False).agg(
     avg_separation=(target, "mean"),
     route_count=(target, "size"),
 )
@@ -61,7 +85,6 @@ df_final = df_game.merge(player_combine, on=["nfl_id", "route_ran"], validate="m
     df_names, on="nfl_id", validate="many_to_one"
 )
 
-from sklearn.model_selection import train_test_split
 player_ids = df_final["nfl_id"].unique()
 
 # Split players: 70% training, 30% remaining

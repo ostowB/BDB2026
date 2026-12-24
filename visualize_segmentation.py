@@ -2,14 +2,13 @@
 
 from itertools import zip_longest
 from math import ceil
-
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.widgets import Button
 import numpy as np
 
-from break_detection import calculate_break_point, df_wr
-from data_prep import df_names, train_ids
+from data_prep import df_names, df_wr, train_ids
+from route_segmentation import segment_route
 
 ROWS, COLUMNS = 4, 3
 PHASES = [("Stem", "#2166cb"), ("Break", "#df4917"), ("Exit", "#008262")]
@@ -36,7 +35,7 @@ def player_rows(attempts):
 def plot_attempt(ax, attempt):
     # Rotate 90 degrees counterclockwise so positive field x points up.
     x, y = -np.asarray(attempt["y"]), np.asarray(attempt["x"])
-    segments = calculate_break_point(
+    segments = segment_route(
         attempt["dir"], attempt["s"], attempt["x"], attempt["route_ran"]
     )
     ax.set_aspect("equal", adjustable="datalim")

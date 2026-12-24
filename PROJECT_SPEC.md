@@ -20,7 +20,7 @@ Each handoff below describes data the next step needs. Keep intermediate tables 
 | Owner | Implementation | Ready for handoff when |
 |---|---|---|
 | Data engineering | Use pandas to prepare tracking frames and scikit-learn to group receivers by ID. | Timestamps are ordered and no WR crosses partitions. |
-| BER developer | Adapt `break_detection.py` with NumPy and SciPy. Review cuts in `phase1_visualization.py` using Matplotlib. | Annotated attempts support the detector and each eligible WR has one BER-E per qualifying route plus component values. |
+| BER developer | Use `segment_route(angles, speeds, x, route_ran)` in `route_segmentation.py`. Review cuts in `visualize_segmentation.py` using Matplotlib. | Annotated attempts support the detector and each eligible WR has one BER-E per qualifying route plus component values. |
 | RSCR developer | Use NumPy to compare early movement profiles across the same drill pairs for each WR. | Overlays support the comparison window and each eligible WR has one RSCR plus pair distances. If no pair qualifies, pause the interaction study. |
 | NFL developer | Join games, player plays and Combine measurements in pandas. | The regular-season sample reproduces the audit below before rating filters. |
 | Integration | Adapt `data_prep.py` to join BER-E by WR and route, then RSCR by WR. | Each WR has one row per play, no joins multiply rows and exclusions are counted. |
@@ -34,9 +34,9 @@ For example, a go and a curl can contribute to the same WR's RSCR. Only the curl
 
 | File | Reuse | Change before scoring |
 |---|---|---|
-| break_detection.py | Circular means over four frames on each side, peak turn and adjacent 30° threshold crossings | The peak is always accepted, even below threshold. Return explicit no-cut and multiple-cut flags. |
-| data_prep.py | Attempt features, player/drill means, coverage summaries and seeded 70/15/15 receiver split | Avoid import-time processing. Use actual elapsed time between angle endpoints. Current speed feature is percent change from prior maximum, not retained fraction. Use df_plays for inference and df_final for summaries. |
-| phase1_visualization.py | Highlighted break on trajectory | Select attempts explicitly and show synchronized speed and heading panels. |
+| route_segmentation.py | Three-segment cost minimization with speed, depth, direction and curl endpoint constraints. Returns stem, break and exit frame indices. | Validate boundaries and flag ambiguous turns. An empty break indicates no qualifying cut. |
+| data_prep.py | Combine loading and route mapping via `load_combine_attempts()`, attempt features, player/drill means, coverage summaries and seeded 70/15/15 receiver split | Avoid import-time processing. Use actual elapsed time between angle endpoints. Current speed feature is percent change from prior maximum, not retained fraction. Use df_plays for inference and df_final for summaries. |
+| visualize_segmentation.py | Training attempts grouped by player with color-coded segments | Show synchronized speed and heading panels. |
 
 No finished BER composite, RSCR, interaction estimates or predictive validation were found in the scripts. The following audit uses raw CSVs, independent of the scripts' joined table.
 
