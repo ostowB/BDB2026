@@ -30,6 +30,11 @@ def segment_route(angles, speeds, x, route_ran, min_start_speed=MIN_START_SPEED_
     """
     if not len(x) == len(speeds) == len(angles):
         raise ValueError("Expected one speed and x coordinate per direction frame.")
+
+    #Allows you to segment go routes into just a stem
+    if route_ran == "GO": 
+        return [list(range(len(angles))),[],[]]
+    
     min_depth, max_depth = BREAK_DEPTH_YARDS[route_ran]
     expected_direction = EXPECTED_DIRECTION[route_ran]
 

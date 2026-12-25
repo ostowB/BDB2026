@@ -73,7 +73,9 @@ plays = plays.merge(games.loc[games["season_type"].eq("REG")], on="game_id")
 
 players = pd.read_csv("nfl-big-data-bowl-2027/players.csv")
 df_names = players.loc[players["nfl_position"].eq("WR"), ["nfl_id", "display_name"]]
+
 # Keep individual plays for modeling and observed cells for the visualization.
+df_stems = df_stems.merge(df_names, on = "nfl_id")
 df_plays = plays.merge(df_names, on="nfl_id", validate="many_to_one").merge(
     player_combine, on=["nfl_id", "route_ran"], validate="many_to_one"
 )
@@ -105,3 +107,4 @@ df_test = df_final[df_final["nfl_id"].isin(test_ids)]
 
 if __name__ == "__main__":
     print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
+    #print(df_wr.loc[0])
