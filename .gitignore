@@ -14,3 +14,15 @@ __pycache__/
 # Virtual environments
 .venv-separation/
 .venv/
+
+# Track only aggregate separation reports.
+outputs/separation/*
+!outputs/separation/metrics.csv
+!outputs/separation/validation_metrics.csv
+!outputs/separation/test_metrics.csv
+!outputs/separation/test_route_ran.csv
+!outputs/separation/test_team_coverage_type.csv
+!outputs/separation/features.csv
+!outputs/separation/tuning/
+outputs/separation/tuning/*
+!outputs/separation/tuning/search.csv

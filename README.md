@@ -18,11 +18,13 @@ On 1,327 held-out observations from 13 receivers, CatBoost achieved 1.827 yards 
 
 ## Review saved results
 
-Start with [test metrics](outputs/separation/test_metrics.csv) for the final comparison or [test predictions](outputs/separation/test.csv) for individual plays. [Training metrics](outputs/separation/metrics.csv) and [validation metrics](outputs/separation/validation_metrics.csv) cover the earlier stages. The current nine-feature outputs are directly under [outputs/separation](outputs/separation/). The original, five_feature and tuning subfolders contain earlier runs.
+Start with [test metrics](outputs/separation/test_metrics.csv) for the final comparison. Check calibration by [route](outputs/separation/test_route_ran.csv) and [coverage](outputs/separation/test_team_coverage_type.csv).
+
+Earlier stages include [training metrics](outputs/separation/metrics.csv), [validation metrics](outputs/separation/validation_metrics.csv), [feature comparisons](outputs/separation/features.csv) and the [hyperparameter search](outputs/separation/tuning/search.csv).
 
 ## Reproduce the analysis
 
-Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Raw competition CSVs stay local. Git tracks the generated reports, model files and play-level predictions.
+Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Git tracks only the seven aggregate reports above. Run the pipeline locally to generate the model and play-level predictions.
 
 ```sh
 python3 -m venv .venv
