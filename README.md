@@ -16,9 +16,13 @@ We study how receiver break efficiency (BER) and route stem consistency (RSCR) r
 
 On 1,327 held-out observations from 13 receivers, CatBoost achieved 1.827 yards RMSE, 1.387 yards MAE and 0.176 R². Linear regression achieved 1.855 yards RMSE and the training mean achieved 2.013. The test set has already been evaluated. Keep test results out of model selection.
 
+## Review saved results
+
+Start with [test metrics](outputs/separation/test_metrics.csv) for the final comparison or [test predictions](outputs/separation/test.csv) for individual plays. [Training metrics](outputs/separation/metrics.csv) and [validation metrics](outputs/separation/validation_metrics.csv) cover the earlier stages. The current nine-feature outputs are directly under [outputs/separation](outputs/separation/). The original, five_feature and tuning subfolders contain earlier runs.
+
 ## Reproduce the analysis
 
-Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Raw data, model files and predictions stay local.
+Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Raw competition CSVs stay local. Git tracks the generated reports, model files and play-level predictions.
 
 ```sh
 python3 -m venv .venv
