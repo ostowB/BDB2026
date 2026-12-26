@@ -10,3 +10,9 @@ __pycache__/
 
 # Jupyter notebooks checkpoints
 .ipynb_checkpoints/
+# Local model and play-level predictions
+outputs/separation/
+
+.venv-separation/
+
+.venv/

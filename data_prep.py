@@ -67,7 +67,12 @@ COVERAGE_TYPES = (
 keys = ["nfl_id", "route_ran", "team_coverage_type"]
 target = "separation_at_pass_forward"
 games = pd.read_csv("nfl-big-data-bowl-2027/games.csv", usecols=["game_id", "season_type", "season"])
-plays = pd.read_csv("nfl-big-data-bowl-2027/player_play.csv", usecols=keys + ["game_id", "play_id", target])
+play_columns = keys + [
+    "game_id", "play_id", "cushion", "receiver_alignment", "in_motion_at_ball_snap",
+    "down", "yards_to_go", "offense_formation", "possession_team", "yardline_side",
+    "yardline_number", target,
+]
+plays = pd.read_csv("nfl-big-data-bowl-2027/player_play.csv", usecols=play_columns)
 plays = plays.loc[plays["route_ran"].isin(BER_ROUTES.values())].dropna(subset=[target, "team_coverage_type"])
 plays = plays.merge(games.loc[games["season_type"].eq("REG")], on="game_id")
 

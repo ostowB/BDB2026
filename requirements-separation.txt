@@ -1,0 +1,5 @@
+catboost==1.2.10
+scikit-learn>=1.2
+numpy
+pandas
+scipy
