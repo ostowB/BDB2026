@@ -8,7 +8,7 @@ We study how receiver break efficiency (BER) and route stem consistency (RSCR) r
 
 | File | What to look for |
 | --- | --- |
-| [Project specification](PROJECT_SPEC.md) | Research question and downstream analysis |
+| [Project specification](docs/PROJECT_SPEC.md) | Research question and downstream analysis |
 | [Data preparation](data_prep.py) | Route mapping, Combine measurements and receiver splits |
 | [Model](separation/model.py) | Nine features, CatBoost settings, shared-play exclusions and five-fold cross-validation |
 | [Validation](separation/validate.py) and [test evaluation](separation/evaluate.py) | Baseline comparisons and calibration |
