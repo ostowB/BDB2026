@@ -1,6 +1,6 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from route_segmentation import FRAME_SECONDS, segment_route
+from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 # GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
 BER_ROUTES = {

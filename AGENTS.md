@@ -4,9 +4,9 @@
 
 Run scripts from the repository root. Importing `data_prep.py` loads the CSVs using relative paths.
 
-- `route_segmentation.py` exposes `segment_route(angles, speeds, x, route_ran)` without loading any data.
+- `segmentation/route_segmentation.py` exposes `segment_route(angles, speeds, x, route_ran)` without loading any data.
 - `data_prep.py` groups Combine frames into attempts, computes break features, matches NFL routes, and splits receivers into training, validation, and test sets.
-- `visualize_segmentation.py` plots color-coded training attempts grouped by receiver.
+- `segmentation/visualize_segmentation.py` plots color-coded training attempts grouped by receiver.
 - `docs/PROJECT_SPEC.md` describes the research design. Keep `docs/Project_Flowchart.png` consistent when the workflow changes.
 
 Place competition CSVs in `nfl-big-data-bowl-2027/`. Git ignores these files. Keep raw inputs unchanged and avoid committing generated datasets.
@@ -16,7 +16,7 @@ Place competition CSVs in `nfl-big-data-bowl-2027/`. Git ignores these files. Ke
 There is no build step. Use a Python 3 virtual environment and install dependencies with `python3 -m pip install numpy pandas scipy matplotlib scikit-learn`.
 
 - `python3 data_prep.py` prints play counts by coverage and route.
-- `python3 visualize_segmentation.py` opens the training route browser.
+- `python3 -m segmentation.visualize_segmentation` opens the training route browser.
 
 ## Coding Style
 
