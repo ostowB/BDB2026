@@ -8,7 +8,7 @@ from matplotlib.widgets import Button
 import numpy as np
 
 from data_prep import df_names, df_wr, train_ids
-from route_segmentation import segment_route
+from segmentation.route_segmentation import segment_route
 
 ROWS, COLUMNS = 4, 3
 PHASES = [("Stem", "#2166cb"), ("Break", "#df4917"), ("Exit", "#008262")]

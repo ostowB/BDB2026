@@ -3,7 +3,7 @@ from math import hypot
 from statistics import mean, stdev
 from data_prep import df_stems, player_ids, RSCR_ROUTES, train_ids
 from data_prep import df_final
-from route_segmentation import segment_route
+from segmentation.route_segmentation import segment_route
 
 route_pairs = list(combinations(sorted(set(RSCR_ROUTES.values())), 2))
 average_distances = {}
