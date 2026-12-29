@@ -1,6 +1,8 @@
 # The Art of Deception
 **NFL Big Data Bowl 2027 · Wide receivers · Research specification v0.3**
 
+> **Current implementation.** We selected [separation-based BER](../separation/ber/FORMULAS.md) as the primary score. The original BER-E proposal and workflow diagram below describe the earlier research plan. For current scoring, validation and RSCR integration, follow the [project README](../README.md). BER is supervised, so estimates of its relationship with NFL outcomes require excluded receivers.
+
 Does a cleaner break translate into more NFL separation when a receiver runs different routes with similar opening movements? Does that relationship vary by coverage?
 
 The contribution is the interaction. A scout comparing two receivers with similar break execution should be able to see whether their early movement profiles add information, how much separation that difference represents in yards, and where the evidence is too thin to distinguish them. No direction of effect is assumed.

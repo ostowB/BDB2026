@@ -4,6 +4,24 @@ We study how receiver break efficiency (BER) and route stem consistency (RSCR) r
 
 **Adjusted separation = observed separation at the throw − expected separation**, in yards. A value of +0.8 means the receiver had 0.8 yards more separation than the model predicted. The residual can still reflect unmeasured context and noise.
 
+## Separation-based BER
+
+Run `python -m separation.ber` from the repository root with the environment below. Scoring requires only combine_tracking.csv and players.csv. It uses frozen route-specific coefficients learned from training NFL adjusted separation. Each player's inputs come exclusively from Combine tracking. The index has training mean 100 and SD 15. Higher scores predict more adjusted separation for that route. They do not establish better technique.
+
+- [Formulas and units](separation/ber/FORMULAS.md) and [frozen parameters](separation/ber/models.json)
+- [Attempt measurements](separation/ber/features.py) and [receiver scoring](separation/ber/score.py)
+- [Training cross-validation](outputs/ber/metrics.csv) and [empirical Bayes summaries](separation/empirical_bayes/README.md)
+
+Local reports appear in `outputs/ber/`. Open `BER_screened.csv` for the provisional table, `BER_ratings.csv` for all scores, `BER_details.csv` for inputs and both scores, or `review.csv` for flagged rows. The screen recomputes scores without attempts whose peak speed throughout the break is below 1 yd/s. It withholds scores with no remaining attempt or an input over four training SDs from the mean. Blanks are missing, never zero.
+
+### Data frames for RSCR
+
+`data_prep.py` preserves `df_stems` including Go. Each attempt in `df_wr` has the break components. `player_combine` has one row per receiver and route. Both `df_plays` and `df_final` already include those measurements, `BER`, `BER_screened`, `ber_status` and `ber_predicted_yards`. Join one RSCR row per nfl_id using a many-to-one merge.
+
+**Avoid leakage.** These frozen BER values include fitted scores for training receivers. For development comparisons use `python -m separation.ber.validate` after training expected separation. It regenerates `outputs/ber/training_oof.csv` with one excluded prediction per receiver, route and repeat. Match outcomes and predictions within repeat. Refit both metrics inside folds when evaluating the joint model. The two repeated five-fold runs are exploratory because the development receivers informed feature selection.
+
+To check the saved coefficients, `python -m separation.ber.fit` writes a separate training refit to `outputs/ber/refit.json`. It leaves the frozen model unchanged.
+
 ## Review the model
 
 | File | What to look for |
@@ -25,7 +43,7 @@ Earlier stages include [training metrics](outputs/separation/metrics.csv), [vali
 
 ## Reproduce the analysis
 
-Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Git tracks only the seven aggregate reports above. Run the pipeline locally to generate the model and play-level predictions.
+Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Git tracks aggregate reports and the frozen BER model. Player-level files stay local. Run the pipeline locally to generate the model and play-level predictions.
 
 ```sh
 python3 -m venv .venv
@@ -49,7 +67,7 @@ by_route = plays.groupby(["nfl_id", "route_ran"], as_index=False).agg(
 )
 ```
 
-Each row represents one receiver on one play. Join using `game_id`, `play_id` and `nfl_id`. For season, receiver name and Combine features, pass `plays=df_plays` from `data_prep`. Join BER by receiver and route, and RSCR by receiver. Use many-to-one joins and check missing ratings.
+Each row represents one receiver on one play. Join using `game_id`, `play_id` and `nfl_id`. For season, receiver name and Combine features, pass `plays=df_plays` from `data_prep`. This includes BER automatically. Join RSCR by receiver and check missing ratings.
 
 | Split | File | Rows | Receivers |
 | --- | --- | ---: | ---: |

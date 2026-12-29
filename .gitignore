@@ -26,3 +26,8 @@ outputs/separation/*
 !outputs/separation/tuning/
 outputs/separation/tuning/*
 !outputs/separation/tuning/search.csv
+
+# Local archives, per-receiver tables and regenerated analysis files
+/backups/
+/outputs/ber/*
+!/outputs/ber/metrics.csv
