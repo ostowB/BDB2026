@@ -35,11 +35,11 @@ df_game = df_plays.groupby(keys, as_index=False).agg(
     avg_separation=(target, "mean"),
     route_count=(target, "size"),
 )
-df_final = df_game.merge(player_combine, on=["nfl_id", "route_ran"], validate="many_to_one").merge(
+df_summary = df_game.merge(player_combine, on=["nfl_id", "route_ran"], validate="many_to_one").merge(
     df_names, on="nfl_id", validate="many_to_one"
 )
 
-player_ids = df_final["nfl_id"].unique()
+player_ids = df_summary["nfl_id"].unique()
 
 # Split players: 70% training, 30% remaining
 train_ids, remaining_ids = train_test_split(
@@ -53,9 +53,48 @@ val_ids, test_ids = train_test_split(
     test_size=0.50,
     random_state=42
 )
-df_train = df_final[df_final["nfl_id"].isin(train_ids)]
-df_val = df_final[df_final["nfl_id"].isin(val_ids)]
-df_test = df_final[df_final["nfl_id"].isin(test_ids)]
+SPLITS = {"train": train_ids, "validation": val_ids, "test": test_ids}
+
+
+def build_analysis_plays(rscr=None):
+    """Reconstruct matched receiver-plays for hierarchical and coverage models."""
+    from separation.ber.analysis import build_play_table
+
+    return build_play_table(df_plays, df_wr, player_combine, SPLITS, rscr)
+
+
+def build_df_final(rscr=None):
+    """Return one row per eligible receiver and route across regular seasons."""
+    from separation.ber.analysis import build_final
+
+    return build_final(df_plays, df_wr, player_combine, SPLITS, rscr)
+
+
+def __getattr__(name):
+    # Upstream fitting imports data_prep before any prediction files exist.
+    labels = {"df_train": "train", "df_val": "validation", "df_test": "test"}
+    if name == "df_final" or name in labels:
+        if "df_final" not in globals():
+            globals()["df_final"] = build_df_final()
+        frame = globals()["df_final"]
+        if name == "df_final":
+            return frame
+        return frame.loc[frame.split.eq(labels[name])].copy()
+    raise AttributeError(name)
+
 
 if __name__ == "__main__":
-    print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--export-final", action="store_true")
+    parser.add_argument("--rscr", help="Optional CSV containing nfl_id and RSCR")
+    args = parser.parse_args()
+    if args.export_final:
+        frame = build_df_final(pd.read_csv(args.rscr) if args.rscr else None)
+        frame.to_csv("outputs/ber/df_final.csv", index=False)
+        print(frame.groupby("split").agg(
+            plays=("n_plays", "sum"), ratings=("route_ran", "size"),
+            receivers=("nfl_id", "nunique")))
+    else:
+        print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
