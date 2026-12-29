@@ -9,7 +9,7 @@ from scipy.stats import rankdata
 from separation_outputs import load_separation
 from .features import add_components, load_combine_attempts
 from .fit import fit
-from .score import KEY, MODELS, predict
+from .score import KEY, MODELS, eligible, predict
 
 OUT = Path("outputs/ber/audit")
 N = 2000
@@ -190,19 +190,24 @@ def calibration(frame, label, route):
     # Resample receivers jointly across CV repeats, holding OOF predictions fixed.
     a = frame.sort_values(["nfl_id","seed"])
     n = a.nfl_id.nunique()
-    assert a.groupby("nfl_id").size().nunique() == 1
+    assert not a.duplicated(["nfl_id", "seed"]).any()
     rng = np.random.default_rng(431)
     idx = np.vstack([np.arange(n), rng.integers(n, size=(5000,n))])
-    y = a.actual.to_numpy().reshape(n,-1)[idx].reshape(len(idx),-1)
+    # Each WR has unit total weight even when a fold-specific screen removes one repeat.
+    def moment(values):
+        return values.groupby(a.nfl_id).mean().to_numpy()[idx].mean(axis=1)
+
+    y = moment(a.actual)
     stats = dict(route=route, sample=label, n=n, model_per15=np.std(MODELS[route]["reference"]))
     for key, values in [("per15", (a.BER-100)/15), ("yard_slope", a.ber_predicted_yards)]:
-        x = values.to_numpy().reshape(n,-1)[idx].reshape(len(idx),-1)
-        centered = x-x.mean(1,keepdims=True)
-        with np.errstate(invalid="ignore",divide="ignore"):
-            slopes = (centered*y).sum(1)/(centered**2).sum(1)
+        x = moment(values)
+        variance = moment(values**2) - x**2
+        covariance = moment(values * a.actual) - x*y
+        slopes = np.divide(covariance, variance, out=np.full_like(x, np.nan),
+                           where=variance > 1e-14)
         stats[key] = slopes[0]
         stats[key+"_low"], stats[key+"_high"] = np.nanpercentile(slopes[1:], [2.5,97.5])
-        stats[key+"_intercept"] = y[0].mean()-slopes[0]*x[0].mean()
+        stats[key+"_intercept"] = y[0]-slopes[0]*x[0]
     return stats
 
 
@@ -212,7 +217,8 @@ def outcomes():
     assert set(train.nfl_id).isdisjoint(val.nfl_id)
     assert train.team_coverage_type.nunique() == 8
     cv = pd.read_csv(OUT.parent/"training_oof.csv")
-    assert set(cv.nfl_id) == set(train.nfl_id)
+    assert set(cv.nfl_id) <= set(train.nfl_id)
+    cv = cv.loc[eligible(cv)]
     rows, bins, classes, held = [], [], [], []
     for route, model in MODELS.items():
         x = data[data.route_ran.eq(route)].dropna(subset=["BER_screened"]).set_index("nfl_id")

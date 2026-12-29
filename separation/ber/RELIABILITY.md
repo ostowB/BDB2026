@@ -6,7 +6,7 @@ Reproduce from the repository root with `python -m separation.ber.reliability` a
 
 ## 1. Measurement decisions
 
-The existing screen applies to all 317 receiver-route rows. Exclude attempts with peak break speed below 1 yd/s, average remaining attempts, then withhold any score with an absolute input z-score above four. These are conservative reporting rules. Extreme measurements may be genuine. Keep the raw observations for research. Use BER_screened for reporting, including its missing values. Recompute predicted yards from clean inputs for rescored players because the original ber_predicted_yards column uses raw attempts.
+The existing screen applies to all 317 receiver-route rows. Exclude attempts with peak break speed below 1 yd/s, average remaining attempts, then withhold any score with an absolute input z-score above four. These are conservative reporting rules. Extreme measurements may be genuine. Keep the raw observations for research. Use BER_screened for reporting, including its missing values. Use `ber_predicted_yards` with `BER_screened` and `ber_predicted_yards_raw` with raw BER.
 
 | Receiver | Route | Evidence and decision |
 |---|---|---|
@@ -36,13 +36,13 @@ A high median rank correlation can hide occasional large reversals, especially o
 
 ## 4. Calibration
 
-Estimated change in receiver-average adjusted yards per 15 BER points with 95% bootstrap intervals. Development uses two existing nested out-of-fold runs, pooling both predictions with equal weight. Validation uses the frozen model on other receivers. Each of 5,000 resamples keeps both runs together per receiver and holds predictions fixed. Development informed feature selection. Validation has only 11–12 receivers per route.
+Estimated change in receiver-average adjusted yards per 15 BER points with 95% bootstrap intervals. Development uses two existing nested out-of-fold runs, splitting each receiver’s unit weight among eligible repeats. Five predictions exceeded four fold-specific SDs, leaving 319 predictions for 160 receiver-route combinations. Validation uses the frozen model on other receivers. Each of 5,000 resamples keeps eligible runs together per receiver and holds predictions fixed. Development informed feature selection. Validation has only 11–12 receivers per route.
 
 | Route | Formula | Development | Validation |
 |---|---:|---:|---:|
-| Hitch | .140 | .200 (.068, .410) | .067 (.007, .315) |
-| Out | .158 | .117 (.006, .197) | −.043 (−.265, .143) |
-| Slant | .130 | .135 (−.054, .273) | .367 (−.216, .852) |
+| Hitch | .140 | .199 (.067, .410) | .067 (.007, .315) |
+| Out | .158 | .118 (.004, .202) | −.043 (−.265, .143) |
+| Slant | .130 | .078 (−.089, .230) | .367 (−.216, .852) |
 
 Only Hitch increased across all three bands in both samples. Its upper validation band had two receivers. Proportionality remains uncertain. See calibration.csv for intercepts and predicted-yard slopes (ideal 0 and 1 respectively). bands.csv averages repeats per receiver before binning.
 

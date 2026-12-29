@@ -66,15 +66,19 @@ def fit(plays, inputs, terms):
 
 
 if __name__ == "__main__":
-    from data_prep import player_combine, train_ids
+    from data_prep import df_wr, train_ids
+    from .score import screened_inputs
+
+    clean = screened_inputs(df_wr)
 
     training = load_separation("train")
     if set(training.nfl_id) != set(train_ids):
         raise ValueError("Unexpected training receivers")
     models = {}
     for route, model in MODELS.items():
-        inputs = player_combine[player_combine.route_ran.eq(route)].set_index("nfl_id")
-        models[route] = fit(training[training.route_ran.eq(route)], inputs, model["terms"])
+        inputs = clean.xs(route, level="route_ran").dropna(subset=model["terms"])
+        plays = training[training.route_ran.eq(route) & training.nfl_id.isin(inputs.index)]
+        models[route] = fit(plays, inputs, model["terms"])
     output = Path("outputs/ber/refit.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(models, indent=2, allow_nan=False) + "\n")

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+MAX_ABS_Z = 4.0
 KEY = ["nfl_id", "route_ran"]
 MODELS = json.loads(Path(__file__).with_name("models.json").read_text())
 TERMS = list(dict.fromkeys(c for model in MODELS.values() for c in model["terms"]))
@@ -22,6 +23,17 @@ def predict(frame, model):
     }, index=frame.index)
 
 
+def screened_inputs(attempts):
+    """Average usable attempts before applying a model-specific range check."""
+    clean = attempts.loc[attempts.peak_break_speed.ge(1)].rename(
+        columns={"speed_retention_%": "speed_retention"})
+    return clean.groupby(KEY)[TERMS].mean()
+
+
+def eligible(predictions):
+    return predictions.BER.notna() & predictions.ber_max_abs_z.le(MAX_ABS_Z)
+
+
 def aggregate(attempts):
     cols = ["break_duration", "angular_velo", *TERMS]
     attempts = attempts.rename(columns={"speed_retention_%": "speed_retention"})
@@ -33,16 +45,20 @@ def aggregate(attempts):
     result["valid_attempts"] = grouped.break_duration.count()
     # The provisional screen is separate from the original full-sample score.
     clean = attempts[attempts.peak_break_speed.ge(1)].groupby(KEY)
-    screened = clean[cols].mean().reindex(result.index)
+    screened = screened_inputs(attempts).reindex(result.index)
     result["ber_excluded"] = result.valid_attempts - clean.size().reindex(result.index, fill_value=0)
     raw, review = [], []
     for route, group in result.groupby(level="route_ran"):
         raw.append(predict(group, MODELS[route]))
         review.append(predict(screened.loc[group.index], MODELS[route]))
-    result = result.join(pd.concat(raw))
+    result = result.join(pd.concat(raw).rename(
+        columns={"ber_predicted_yards": "ber_predicted_yards_raw"}))
     check = pd.concat(review).reindex(result.index)
-    result["BER_screened"] = check.BER.where(check.ber_max_abs_z.le(4))
+    keep = eligible(check)
+    result["BER_screened"] = check.BER.where(keep)
+    result["ber_predicted_yards"] = check.ber_predicted_yards.where(keep)
+    result["ber_max_abs_z_screened"] = check.ber_max_abs_z
     result["ber_status"] = np.select(
-        [check.BER.isna(), check.ber_max_abs_z.gt(4), result.ber_excluded.gt(0)],
+        [check.BER.isna(), check.ber_max_abs_z.gt(MAX_ABS_Z), result.ber_excluded.gt(0)],
         ["No usable attempt", "Outside input range", "Rescored"], default="OK")
     return result.reset_index()

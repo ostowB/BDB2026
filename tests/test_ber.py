@@ -54,3 +54,26 @@ class RatingTests(unittest.TestCase):
         self.assertAlmostEqual(result.loc[1, "BER_screened"], 100)
         self.assertNotEqual(result.loc[1, "BER"], result.loc[1, "BER_screened"])
         self.assertTrue(pd.isna(result.loc[2, "BER_screened"]))
+        self.assertAlmostEqual(result.loc[1, "ber_predicted_yards"], model["intercept"])
+        self.assertNotEqual(result.loc[1, "ber_predicted_yards_raw"], model["intercept"])
+        self.assertTrue(pd.isna(result.loc[2, "ber_predicted_yards"]))
+
+    def test_screen_boundary_and_missing(self):
+        from separation.ber.score import eligible
+        pred = pd.DataFrame(dict(BER=[100, 110, np.nan, 90],
+                                 ber_max_abs_z=[4, 4.001, 0, np.nan]))
+        self.assertEqual(eligible(pred).tolist(), [True, False, False, False])
+
+    def test_unequal_repeats_preserve_receiver_weights(self):
+        from separation.ber.validate import report
+        from separation.ber.reliability import calibration
+        base = pd.DataFrame(dict(nfl_id=[1, 2, 3], route_ran="OUT", seed=43,
+                                 BER=[88, 99, 115], actual=[0., 2., 1.],
+                                 ber_predicted_yards=[0., 1., 3.]))
+        repeated = pd.concat([base, base.iloc[[0, 1]].assign(seed=97)])
+        np.testing.assert_allclose(report(base)[["r", "mae", "rmse"]],
+                                   report(repeated)[["r", "mae", "rmse"]])
+        self.assertAlmostEqual(report(base).r.iloc[0], base.actual.corr(base.ber_predicted_yards))
+        for key in ["per15", "yard_slope"]:
+            self.assertAlmostEqual(calibration(base, "test", "OUT")[key],
+                                   calibration(repeated, "test", "OUT")[key])

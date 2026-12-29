@@ -49,4 +49,4 @@ Use the existing detector at 10 Hz. Start at the frame immediately before the fi
 
 Hitch rewards less drop and less regain conditional on the other inputs. A negative gain can mean the player was still slowing at exit. Out rewards shorter duration at fixed angular speed, which also changes turn angle. At fixed angle, shortening increases angular speed and the two contributions compete. Slant rewards lower acceleration and smaller local bend. These conditional associations do not establish ideal technique.
 
-Existing receiver-grouped development correlations were 0.3125 for Hitch, 0.2155 for Out and 0.1970 for Slant. All three 95% intervals for mean absolute error differences versus the training mean include zero. The same development folds informed feature choices. See [development metrics](../../outputs/ber/metrics.csv).
+Screened receiver-grouped development correlations were 0.3130 for Hitch, 0.2167 for Out and 0.0974 for Slant. Each receiver receives equal total weight across eligible repeats within a route. The same development folds informed feature choices. See [development metrics](../../outputs/ber/metrics.csv).
