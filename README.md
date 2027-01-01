@@ -15,7 +15,7 @@ Run commands from the repository root. Each package has a distinct role.
 | [ber](ber/) | Score break efficiency | `python -m ber` |
 | [rscr](rscr/calc_rscr.py) | Score route stem consistency | `python -m rscr` |
 
-The BER commands now start with `python -m ber`. The original `python calc_rscr.py` command and `from calc_rscr import df_final` import still work.
+Run RSCR with `python -m rscr` and import the combined table with `from rscr.calc_rscr import df_final`.
 
 ## Separation-based BER
 
