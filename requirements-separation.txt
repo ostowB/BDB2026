@@ -1,5 +1,5 @@
 catboost==1.2.10
-scikit-learn>=1.2
+scikit-learn>=1.6
 numpy
 pandas
 scipy

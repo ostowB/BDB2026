@@ -2,7 +2,7 @@
 from itertools import combinations
 import numpy as np
 import pandas as pd
-from data_prep import RSCR_ROUTES, df_final, df_stems, player_ids, train_ids
+from data_prep import RSCR_ROUTES, build_df_final, df_summary, df_stems, player_ids, train_ids
 from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 START_SPEED_YPS = 1.0
@@ -237,15 +237,20 @@ def calculate_rscr(attempts, receivers, training_ids):
 
 ratings = calculate_rscr(df_stems, player_ids, train_ids)
 
-# Attach the same receiver-route rating to every matching coverage row.
-coverage_rows = pd.MultiIndex.from_frame(df_final[KEYS])
-matched = ratings.reindex(coverage_rows)
-df_final["RSCR"] = matched["RSCR"].to_numpy()
-df_final["rscr_pairs"] = matched["rscr_pairs"].to_numpy(dtype=int)
+def __getattr__(name):
+    # Standalone ratings work before the BER validation files exist.
+    if name != "df_final":
+        raise AttributeError(name)
+    frame = build_df_final(ratings.reset_index())
+    counts = ratings["rscr_pairs"]
+    globals()["df_final"] = frame.join(counts, on=KEYS, validate="one_to_one")
+    return globals()["df_final"]
 
-# Rank each receiver once per route, highest RSCR first.
-columns = ["nfl_id", "route_ran", "display_name", "RSCR", "rscr_pairs"]
-standings = df_final[columns].drop_duplicates(KEYS)
+
+# Use all matched routes for standings, including those screened out of BER.
+columns = ["nfl_id", "route_ran", "display_name"]
+standings = df_summary[columns].drop_duplicates(KEYS)
+standings = standings.join(ratings[["RSCR", "rscr_pairs"]], on=KEYS, validate="one_to_one")
 standings = standings.sort_values(
     by=["route_ran", "RSCR"],
     ascending=[True, False],
@@ -256,4 +261,3 @@ standings.index.name = "Rank"
 
 if __name__ == "__main__":
     print(standings.to_string())
-    print(df_final.loc[10])

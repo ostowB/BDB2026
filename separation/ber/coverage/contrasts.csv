@@ -1,0 +1,17 @@
+sample,minimum,first,second,difference,low,high
+development,1,equal_route_mean,zero,-0.155667,-0.280029,-0.017050
+development,1,HITCH,OUT,0.108604,-0.226517,0.380032
+development,1,HITCH,SLANT,0.106718,-0.202593,0.427326
+development,1,OUT,SLANT,-0.001886,-0.352934,0.369468
+development,3,equal_route_mean,zero,-0.079808,-0.217328,0.091631
+development,3,HITCH,OUT,0.102149,-0.284193,0.429298
+development,3,HITCH,SLANT,-0.022389,-0.408533,0.306172
+development,3,OUT,SLANT,-0.124538,-0.575403,0.310085
+development,5,equal_route_mean,zero,-0.037996,-0.181608,0.132209
+development,5,HITCH,OUT,-0.015263,-0.290713,0.219121
+development,5,HITCH,SLANT,-0.037716,-0.517581,0.344867
+development,5,OUT,SLANT,-0.022453,-0.513055,0.336491
+validation,1,equal_route_mean,zero,-0.242834,-0.659310,0.061198
+validation,1,HITCH,OUT,0.048548,-0.751076,0.350142
+validation,1,HITCH,SLANT,0.335811,-0.672036,1.263994
+validation,1,OUT,SLANT,0.287263,-0.438440,1.217753

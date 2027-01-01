@@ -1,6 +1,8 @@
 # The Art of Deception
 **NFL Big Data Bowl 2027 · Wide receivers · Research specification v0.3**
 
+> **Current implementation.** We selected [separation-based BER](../separation/ber/FORMULAS.md) as the primary score. The original BER-E proposal and workflow diagram below describe the earlier research plan. For current scoring, validation and RSCR integration, follow the [project README](../README.md). BER is supervised, so estimates of its relationship with NFL outcomes require excluded receivers.
+
 Does a cleaner break translate into more NFL separation when a receiver runs different routes with similar opening movements? Does that relationship vary by coverage?
 
 The contribution is the interaction. A scout comparing two receivers with similar break execution should be able to see whether their early movement profiles add information, how much separation that difference represents in yards, and where the evidence is too thin to distinguish them. No direction of effect is assumed.
@@ -35,7 +37,7 @@ For example, a go and a curl can contribute to the same WR's RSCR. Only the curl
 | File | Reuse | Change before scoring |
 |---|---|---|
 | segmentation/route_segmentation.py | Three-segment cost minimization with speed, depth, direction and curl endpoint constraints. Returns stem, break and exit frame indices. | Validate boundaries and flag ambiguous turns. An empty break indicates no qualifying cut. |
-| data_prep.py | Combine loading and route mapping via `load_combine_attempts()`, attempt features, player/drill means, coverage summaries and seeded 70/15/15 receiver split | Avoid import-time processing. Use actual elapsed time between angle endpoints. Current speed feature is percent change from prior maximum, not retained fraction. Use df_plays for inference and df_final for summaries. |
+| data_prep.py | Combine loading and route mapping via `load_combine_attempts()`, attempt features, player/drill means, coverage summaries and seeded 70/15/15 receiver split | Avoid import-time processing. Use actual elapsed time between angle endpoints. Current speed feature is percent change from prior maximum, not retained fraction. Use df_final for receiver-route summaries, df_summary for original coverage cells and build_analysis_plays() for matched play-level models. |
 | segmentation/visualize_segmentation.py | Training attempts grouped by player with color-coded segments | Show synchronized speed and heading panels. |
 
 No finished BER composite, RSCR, interaction estimates or predictive validation were found in the scripts. The following audit uses raw CSVs, independent of the scripts' joined table.
@@ -71,7 +73,7 @@ Hold coverage constant by comparing the same team_coverage_type. Keep all eight 
 
 ### 1 · Build the audit first
 
-Create a side-effect-free attempt loader and a cohort report. Assert unique frame keys, increasing timestamps, finite movement fields, valid join cardinality and the audit totals above for this snapshot. Record exclusions by year and reason. Reuse the existing 70/15/15 train/validation/test split by unique `nfl_id` with seed 42. Establish membership from matched IDs before any learned preprocessing. Apply the same ID sets to Combine attempts, NFL plays and summaries. The current script partitions only `df_final`. Use grouped folds within training for tuning, validation WRs for model selection and test WRs once for final prediction evaluation. Keep the test set out of exploratory analysis and inference during development.
+Create a side-effect-free attempt loader and a cohort report. Assert unique frame keys, increasing timestamps, finite movement fields, valid join cardinality and the audit totals above for this snapshot. Record exclusions by year and reason. Reuse the existing 70/15/15 train/validation/test split by unique `nfl_id` with seed 42. Establish membership from matched IDs before any learned preprocessing. Apply the same ID sets to Combine attempts, NFL plays and summaries. The split-specific analysis frames filter `df_final` by split. Use grouped folds within training for tuning, validation WRs for model selection and test WRs once for final prediction evaluation. Keep the test set out of exploratory analysis and inference during development.
 
 ### 2 · Establish what can be measured
 
