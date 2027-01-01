@@ -27,9 +27,9 @@ No individual gap or difference between routes excludes zero in development. Ave
 From the repository root, with the separation environment active and current training and validation separation outputs, run the following commands.
 
 ```sh
-python -m separation.ber
-python -m separation.ber.validate
-python -m separation.ber.coverage
+python -m ber
+python -m ber.validate
+python -m ber.coverage
 python -m unittest discover -s tests
 ```
 

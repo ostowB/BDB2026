@@ -1,7 +1,7 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from separation.ber.features import BER_ROUTES, RSCR_ROUTES, add_components, load_combine_attempts
-from separation.ber.score import aggregate
+from ber.features import BER_ROUTES, RSCR_ROUTES, add_components, load_combine_attempts
+from ber.score import aggregate
 
 df_stems, df_wr = load_combine_attempts()
 # Hitch: turn, entry, bend2, drop, gain. Out: angular_speed, shorter_duration,
@@ -60,14 +60,14 @@ SPLITS = {"train": train_ids, "validation": val_ids, "test": test_ids}
 
 def build_analysis_plays(rscr=None):
     """Reconstruct matched receiver-plays for hierarchical and coverage models."""
-    from separation.ber.analysis import build_play_table
+    from ber.analysis import build_play_table
 
     return build_play_table(df_plays, df_wr, player_combine, SPLITS, rscr)
 
 
 def build_df_final(rscr=None):
     """Return one row per eligible receiver and route across regular seasons."""
-    from separation.ber.analysis import build_final
+    from ber.analysis import build_final
 
     return build_final(df_plays, df_wr, player_combine, SPLITS, rscr)
 

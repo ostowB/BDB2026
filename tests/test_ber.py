@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from separation.ber.fit import mixed
+from ber.fit import mixed
 
 
 class MixedTest(unittest.TestCase):
@@ -30,18 +30,18 @@ class MixedTest(unittest.TestCase):
 
 class RatingTests(unittest.TestCase):
     def test_sharpness(self):
-        from separation.ber.features import sharpness
+        from ber.features import sharpness
         self.assertAlmostEqual(sharpness([0, 2, 2], [0, 0, 2], 1, 1), 90)
         self.assertAlmostEqual(sharpness([0, 2, 4], [0, 0, 0], 1, 1), 0)
 
     def test_frozen_reference(self):
-        from separation.ber.score import MODELS, predict
+        from ber.score import MODELS, predict
         for model in MODELS.values():
             frame = pd.DataFrame([model["mean"]], columns=model["terms"])
             self.assertAlmostEqual(predict(frame, model).BER.iloc[0], 100)
 
     def test_screen_keeps_raw_and_recalculates_remaining_trial(self):
-        from separation.ber.score import MODELS, TERMS, aggregate
+        from ber.score import MODELS, TERMS, aggregate
         model = MODELS["OUT"]
         row = dict.fromkeys(TERMS, 0.)
         row.update(zip(model["terms"], model["mean"]))
@@ -59,14 +59,14 @@ class RatingTests(unittest.TestCase):
         self.assertTrue(pd.isna(result.loc[2, "ber_predicted_yards"]))
 
     def test_screen_boundary_and_missing(self):
-        from separation.ber.score import eligible
+        from ber.score import eligible
         pred = pd.DataFrame(dict(BER=[100, 110, np.nan, 90],
                                  ber_max_abs_z=[4, 4.001, 0, np.nan]))
         self.assertEqual(eligible(pred).tolist(), [True, False, False, False])
 
     def test_unequal_repeats_preserve_receiver_weights(self):
-        from separation.ber.validate import report
-        from separation.ber.reliability import calibration
+        from ber.validate import report
+        from ber.reliability import calibration
         base = pd.DataFrame(dict(nfl_id=[1, 2, 3], route_ran="OUT", seed=43,
                                  BER=[88, 99, 115], actual=[0., 2., 1.],
                                  ber_predicted_yards=[0., 1., 3.]))

@@ -32,9 +32,9 @@ secrets.json
 *.cbm
 
 # Reviewed coverage summaries contain aggregate statistics only.
-!/separation/ber/coverage/comparison.csv
-!/separation/ber/coverage/contrasts.csv
-!/separation/ber/coverage/coverages.csv
+!/ber/coverage/comparison.csv
+!/ber/coverage/contrasts.csv
+!/ber/coverage/coverages.csv
 
 # Python cache
 __pycache__/

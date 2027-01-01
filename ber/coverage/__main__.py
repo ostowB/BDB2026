@@ -1,11 +1,11 @@
-"""Paired coverage comparisons. Run with python -m separation.ber.coverage."""
+"""Paired coverage comparisons. Run with python -m ber.coverage."""
 from itertools import combinations
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from separation.ber.score import KEY, MODELS
+from ber.score import KEY, MODELS
 from separation.model import PLAY
 from .inputs import COVER, LOCAL, Y, build
 

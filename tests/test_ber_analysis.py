@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from separation.ber.analysis import CONTROLS, TERMS, attach_rscr, summarize_routes, training_pairs
+from ber.analysis import CONTROLS, TERMS, attach_rscr, summarize_routes, training_pairs
 
 
 class AnalysisTests(unittest.TestCase):

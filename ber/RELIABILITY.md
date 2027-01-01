@@ -2,7 +2,7 @@
 
 **Use BER as a route-specific research measure. A 15-point advantage alone does not establish better NFL separation for an individual.** Out has the most stable rankings across refits overall, Hitch is highly sensitive to the exit frame, and Slant failed to transfer across classes.
 
-Reproduce from the repository root with `python -m separation.ber.reliability` after generating the standard BER and separation outputs including training_oof.csv. The tables below describe the current snapshot. Per-player data stay local under `outputs/ber/audit/`. No NFL test outcomes were used. The signed formulas, detection algorithm, separation predictions and selected terms remain unchanged.
+Reproduce from the repository root with `python -m ber.reliability` after generating the standard BER and separation outputs including training_oof.csv. The tables below describe the current snapshot. Per-player data stay local under `outputs/ber/audit/`. No NFL test outcomes were used. The signed formulas, detection algorithm, separation predictions and selected terms remain unchanged.
 
 ## 1. Measurement decisions
 

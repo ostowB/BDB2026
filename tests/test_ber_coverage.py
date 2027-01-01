@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from separation.ber.coverage.__main__ import collapse, paired, slopes
+from ber.coverage.__main__ import collapse, paired, slopes
 
 
 class CoverageTests(unittest.TestCase):

@@ -4,12 +4,25 @@ We study how receiver break efficiency (BER) and route stem consistency (RSCR) r
 
 **Adjusted separation = observed separation at the throw − expected separation**, in yards. A value of +0.8 means the receiver had 0.8 yards more separation than the model predicted. The residual can still reflect unmeasured context and noise.
 
+## Project layout
+
+Run commands from the repository root. Each package has a distinct role.
+
+| Package | Purpose | Command |
+| --- | --- | --- |
+| [segmentation](segmentation/) | Identify stems, breaks and exits | `python -m segmentation.visualize_segmentation` |
+| [separation](separation/) | Estimate expected separation and compute residuals | `python expected_separation.py all` |
+| [ber](ber/) | Score break efficiency | `python -m ber` |
+| [rscr](rscr/calc_rscr.py) | Score route stem consistency | `python -m rscr` |
+
+The BER commands now start with `python -m ber`. The original `python calc_rscr.py` command and `from calc_rscr import df_final` import still work.
+
 ## Separation-based BER
 
-Run `python -m separation.ber` from the repository root with the environment below. Scoring requires only combine_tracking.csv and players.csv. It uses frozen route-specific coefficients learned from training NFL adjusted separation. Each player's inputs come exclusively from Combine tracking. The index has training mean 100 and SD 15. Higher scores predict more adjusted separation for that route. They do not establish better technique.
+Run `python -m ber` from the repository root with the environment below. Scoring requires only combine_tracking.csv and players.csv. It uses frozen route-specific coefficients learned from training NFL adjusted separation. Each player's inputs come exclusively from Combine tracking. The index has training mean 100 and SD 15. Higher scores predict more adjusted separation for that route. They do not establish better technique.
 
-- [Formulas and units](separation/ber/FORMULAS.md) and [frozen parameters](separation/ber/models.json)
-- [Attempt measurements](separation/ber/features.py) and [receiver scoring](separation/ber/score.py)
+- [Formulas and units](ber/FORMULAS.md) and [frozen parameters](ber/models.json)
+- [Attempt measurements](ber/features.py) and [receiver scoring](ber/score.py)
 - [Training cross-validation](outputs/ber/metrics.csv) and [empirical Bayes summaries](separation/empirical_bayes/README.md)
 
 Local reports appear in `outputs/ber/`. Open `BER_screened.csv` for the provisional table, `BER_ratings.csv` for all scores, `BER_details.csv` for inputs and both scores, or `review.csv` for flagged rows. The screen recomputes scores without attempts whose peak speed throughout the break is below 1 yd/s. It withholds scores with no remaining attempt or an input over four training SDs from the mean. Blanks are missing, never zero.
@@ -22,17 +35,23 @@ Each row in `df_final` represents one eligible receiver and route across all ava
 
 Training BER and adjusted separation use the same eligible held-out repeats per play. Validation and test use the frozen training model. `ber_repeats` counts cross-validation repeats only. Do not use outcome summaries to predict those same outcomes. Missing controls stay blank.
 
-For coverage or hierarchical analysis, use `from data_prep import build_analysis_plays` and call `build_analysis_plays()` or `build_analysis_plays(rscr_dataframe)`. It reconstructs the 9,174 eligible receiver-plays in memory from the source data and saved predictions. No duplicate play-level CSV is required. The coverage cache is rebuilt in memory if absent. Regenerate it with `python -m separation.ber.coverage` after changing folds. Use `adjusted_separation` as the play outcome, account for repeated receivers and refit supervised scores within any new evaluation folds.
+For coverage or hierarchical analysis, use `from data_prep import build_analysis_plays` and call `build_analysis_plays()` or `build_analysis_plays(rscr_dataframe)`. It reconstructs the 9,174 eligible receiver-plays in memory from the source data and saved predictions. No duplicate play-level CSV is required. The coverage cache is rebuilt in memory if absent. Regenerate it with `python -m ber.coverage` after changing folds. Use `adjusted_separation` as the play outcome, account for repeated receivers and refit supervised scores within any new evaluation folds.
 
-For one RSCR per receiver, use `build_df_final(rscr_dataframe)` or `python data_prep.py --export-final --rscr path/to/ratings.csv` with columns nfl_id and RSCR. Duplicate IDs fail. BER_x_RSCR is the raw product. Both fields stay missing without a match. For centered interactions recompute the product after applying training-only centering. Use df_train during exploration and reserve df_test for the frozen analysis.
+## Route-specific RSCR
+
+Run `python -m rscr` to print the standings and write local `outputs/rscr/ratings.csv` and `outputs/rscr/standings.csv`. The ratings include Go for comparison. The NFL standings include Slant, Out and Hitch. Computing these scores does not require saved BER validation results.
+
+After generating the separation and BER validation outputs, use `from rscr.calc_rscr import df_final` for the combined table with pair counts. The plain `data_prep.df_final` keeps RSCR empty. To export a combined table, run `python data_prep.py --export-final --rscr outputs/rscr/ratings.csv`.
+
+For play-level analysis, pass `ratings.reset_index()` from `rscr.calc_rscr` to `build_analysis_plays`. The join uses `nfl_id` and `route_ran`. Inputs without a route column must have one score per receiver. Duplicate keys fail. Unmatched RSCR values and their `BER_x_RSCR` products stay missing.
 
 ### Data frames for RSCR
 
-`data_prep.py` preserves `df_stems` including Go. Each attempt in `df_wr` has the break components. `player_combine` has one row per receiver and route. Both `df_plays` and `df_summary` already include those measurements, `BER`, `BER_screened`, `ber_status` and `ber_predicted_yards`. Pair `BER_screened` with `ber_predicted_yards`. Both are missing when the score is withheld. The original `BER`, `ber_predicted_yards_raw`, `ber_max_abs_z` and component columns retain the raw measurements. Use `ber_max_abs_z_screened` for the range check after removing low-speed attempts. Join one RSCR row per nfl_id using a many-to-one merge.
+`data_prep.py` preserves `df_stems` including Go. Each attempt in `df_wr` has the break components. `player_combine` has one row per receiver and route. Both `df_plays` and `df_summary` already include those measurements, `BER`, `BER_screened`, `ber_status` and `ber_predicted_yards`. Pair `BER_screened` with `ber_predicted_yards`. Both are missing when the score is withheld. The original `BER`, `ber_predicted_yards_raw`, `ber_max_abs_z` and component columns retain the raw measurements. Use `ber_max_abs_z_screened` for the range check after removing low-speed attempts. Use a many-to-one merge on receiver and route for RSCR.
 
-**Avoid leakage.** These frozen BER values include fitted scores for training receivers. For development comparisons use `python -m separation.ber.validate` after training expected separation. It regenerates `outputs/ber/training_oof.csv` with held-out predictions passing the four-SD check against each fold's training receivers. Rejected predictions go to `training_oof_excluded.csv`. Within each route every receiver has total weight one, divided evenly among their eligible repeats. Each repeat uses the receiver's mean adjusted separation across plays. Match outcomes and predictions within repeat. Refit both metrics inside folds when evaluating the joint model. The two repeated five-fold runs are exploratory because the development receivers informed feature selection.
+**Avoid leakage.** These frozen BER values include fitted scores for training receivers. For development comparisons use `python -m ber.validate` after training expected separation. It regenerates `outputs/ber/training_oof.csv` with held-out predictions passing the four-SD check against each fold's training receivers. Rejected predictions go to `training_oof_excluded.csv`. Within each route every receiver has total weight one, divided evenly among their eligible repeats. Each repeat uses the receiver's mean adjusted separation across plays. Match outcomes and predictions within repeat. Refit both metrics inside folds when evaluating the joint model. The two repeated five-fold runs are exploratory because the development receivers informed feature selection.
 
-To check the saved coefficients, `python -m separation.ber.fit` writes a separate training refit to `outputs/ber/refit.json`. It leaves the frozen model unchanged.
+To check the saved coefficients, `python -m ber.fit` writes a separate training refit to `outputs/ber/refit.json`. It leaves the frozen model unchanged.
 
 ## Review the model
 
@@ -55,13 +74,18 @@ Earlier stages include [training metrics](outputs/separation/metrics.csv), [vali
 
 ## Reproduce the analysis
 
-Run from the repository root. Place the competition files `combine_tracking.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Git tracks aggregate reports and the frozen BER model. Player-level files stay local. Run the pipeline locally to generate the model and play-level predictions.
+Run from the repository root. Place the competition files `combine_tracking.csv`, `combine_results.csv`, `player_play.csv`, `games.csv` and `players.csv` in `nfl-big-data-bowl-2027/`. Git tracks aggregate reports and the frozen BER model. Player-level files stay local. Run the pipeline locally to generate the model and play-level predictions.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-separation.txt
 python expected_separation.py all
+python -m ber
+python -m ber.validate
+python -m ber.coverage
+python -m rscr
+python data_prep.py --export-final --rscr outputs/rscr/ratings.csv
 python -m unittest discover -s tests
 ```
 
@@ -79,7 +103,7 @@ by_route = plays.groupby(["nfl_id", "route_ran"], as_index=False).agg(
 )
 ```
 
-Each row represents one receiver on one play. Join using `game_id`, `play_id` and `nfl_id`. For season, receiver name and Combine features, pass `plays=df_plays` from `data_prep`. This includes BER automatically. Join RSCR by receiver and check missing ratings.
+Each row represents one receiver on one play. Join using `game_id`, `play_id` and `nfl_id`. For season, receiver name and Combine features, pass `plays=df_plays` from `data_prep`. This includes BER automatically. Join RSCR by receiver and route and check missing ratings.
 
 | Split | File | Rows | Receivers |
 | --- | --- | ---: | ---: |

@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 from separation.model import CATEGORIES, PLAY
-from separation.ber.score import KEY, eligible
-from separation.ber.validate import folds, score
+from ber.score import KEY, eligible
+from ber.validate import folds, score
 from separation_outputs import load_separation
 
 BASE = Path("outputs/ber")
@@ -20,7 +20,7 @@ def development():
     training = load_separation("train")
     ratings = pd.read_csv(BASE / "training_oof.csv")
     if ratings.duplicated(GROUP[:-1]).any() or not eligible(ratings).all():
-        raise ValueError("Regenerate screened training_oof.csv with separation.ber.validate")
+        raise ValueError("Regenerate screened training_oof.csv with ber.validate")
     for col in CATEGORIES:
         training[col] = training[col].astype(str)
     parts = []

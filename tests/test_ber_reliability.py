@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from separation.ber.reliability import calibration, ranking
+from ber.reliability import calibration, ranking
 
 
 class ReliabilityTests(unittest.TestCase):

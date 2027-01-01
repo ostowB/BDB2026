@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from separation.ber.coverage.inputs import BASE, COVER, GROUP, LOCAL, Y, development
-from separation.ber.score import KEY, TERMS, eligible, screened_inputs
+from ber.coverage.inputs import BASE, COVER, GROUP, LOCAL, Y, development
+from ber.score import KEY, TERMS, eligible, screened_inputs
 from separation_outputs import ACTUAL, EXPECTED, KEYS, load_separation
 
 CONTEXT = ["cushion", "receiver_alignment", "in_motion_at_ball_snap", "down",

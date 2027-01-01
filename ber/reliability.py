@@ -1,4 +1,4 @@
-"""Run from repo root with python -m separation.ber.reliability."""
+"""Run from repo root with python -m ber.reliability."""
 from multiprocessing import Pool
 from pathlib import Path
 
