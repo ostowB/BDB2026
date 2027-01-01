@@ -1,5 +1,40 @@
-# Large Kaggle datasets
-nfl-big-data-bowl-2027/*.csv
+# Competition inputs, including nested files and downloaded archives
+/nfl-big-data-bowl-2027/
+*.zip
+*.tar.gz
+
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+!.env.template
+.kaggle/
+kaggle.json
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+.aws/
+.netrc
+
+# Keep raw and derived data local, including renamed or copied exports.
+*.csv
+*.csv.gz
+*.parquet
+*.feather
+*.xlsx
+*.pkl
+*.joblib
+*.npy
+*.npz
+*.cbm
+
+# Reviewed coverage summaries contain aggregate statistics only.
+!/separation/ber/coverage/comparison.csv
+!/separation/ber/coverage/contrasts.csv
+!/separation/ber/coverage/coverages.csv
 
 # Python cache
 __pycache__/
@@ -12,8 +47,14 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Virtual environments
-.venv-separation/
+.venv-*/
+venv/
 .venv/
+
+# Keep new output directories local by default.
+/outputs/*
+!/outputs/ber/
+!/outputs/separation/
 
 # Track only aggregate separation reports.
 outputs/separation/*
@@ -26,3 +67,8 @@ outputs/separation/*
 !outputs/separation/tuning/
 outputs/separation/tuning/*
 !outputs/separation/tuning/search.csv
+
+# Local archives, per-receiver tables and regenerated analysis files
+/backups/
+/outputs/ber/*
+!/outputs/ber/metrics.csv

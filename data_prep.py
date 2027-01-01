@@ -1,64 +1,13 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from segmentation.route_segmentation import FRAME_SECONDS, segment_route
-
-# GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
-BER_ROUTES = {
-    "SLANT_ROUTE_LEFT": "SLANT",
-    "SPEED_OUT_LEFT": "OUT",
-    "SPEED_OUT_ROUTE_LEFT": "OUT",
-    "CURL_ROUTE_RIGHT": "HITCH",
-}
-RSCR_ROUTES = {**BER_ROUTES, "GO_ROUTE_RIGHT": "GO"}
-
-def load_combine_attempts():
-    """Return all stem attempts and the subset with directional breaks."""
-    tracking = pd.read_csv("nfl-big-data-bowl-2027/combine_tracking.csv")
-    frames = tracking.loc[
-        tracking["drill_type"].eq("SKILL_DRILLS_WR")
-        & tracking["entity_type"].eq("PLAYER")
-        & tracking["drill_name"].isin(RSCR_ROUTES)
-    ].sort_values("time")
-    attempt_keys = ["event_id", "nfl_id", "draft_year", "drill_type", "drill_name", "attempt", "entity_type"]
-    df_stems = frames.groupby(attempt_keys, as_index=False).agg(
-        {field: list for field in ["time", "x", "y", "s", "a", "dis", "dir"]}
-    )
-    df_stems["route_ran"] = df_stems["drill_name"].map(RSCR_ROUTES)
-    df_wr = df_stems.loc[df_stems["drill_name"].isin(BER_ROUTES)].copy().reset_index(drop=True)
-    return df_stems, df_wr
-
+from separation.ber.features import BER_ROUTES, RSCR_ROUTES, add_components, load_combine_attempts
+from separation.ber.score import aggregate
 
 df_stems, df_wr = load_combine_attempts()
-df_wr["break_duration"] = float("nan")
-df_wr["angular_velo"] = float("nan")
-df_wr["speed_retention_%"] = float("nan")
-
-for index, row in df_wr.iterrows():
-    _, break_points, _ = segment_route(
-        row["dir"], row["s"], row["x"], row["route_ran"]
-    )
-    if not break_points:
-        continue
-
-    duration = len(break_points) * FRAME_SECONDS
-    # Each returned index ends one interval, including one-frame turns.
-    angles = row["dir"]
-    total_turn = sum((angles[i] - angles[i - 1] + 180) % 360 - 180 for i in break_points)
-    df_wr.loc[index, "break_duration"] = duration
-    df_wr.loc[index, "angular_velo"] = total_turn / duration
-
-    exit_speed = row["s"][break_points[-1] + 1]
-    entry_speed = max(row["s"][:break_points[0]])
-    if entry_speed > 0:
-        df_wr.loc[index, "speed_retention_%"] = ((exit_speed - entry_speed) / entry_speed) * 100
-
-# Pool repetitions within each WR and mapped route, including both OUT labels.
-player_combine = df_wr.groupby(["nfl_id", "route_ran"], as_index=False).agg(
-    break_duration=("break_duration", "mean"),
-    angular_velo=("angular_velo", "mean"),
-    speed_retention=("speed_retention_%", "mean"),
-    route_attempts=("attempt", "count"),
-)
+# Hitch: turn, entry, bend2, drop, gain. Out: angular_speed, shorter_duration,
+# speed_retention. Slant: acceleration, bend2. Keep the original signed columns.
+df_wr = add_components(df_wr)
+player_combine = aggregate(df_wr)
 
 COVERAGE_TYPES = (
     "COVER_0_MAN", "COVER_1_MAN", "COVER_2_MAN", "COVER_2_ZONE",
@@ -86,11 +35,11 @@ df_game = df_plays.groupby(keys, as_index=False).agg(
     avg_separation=(target, "mean"),
     route_count=(target, "size"),
 )
-df_final = df_game.merge(player_combine, on=["nfl_id", "route_ran"], validate="many_to_one").merge(
+df_summary = df_game.merge(player_combine, on=["nfl_id", "route_ran"], validate="many_to_one").merge(
     df_names, on="nfl_id", validate="many_to_one"
 )
 
-player_ids = df_final["nfl_id"].unique()
+player_ids = df_summary["nfl_id"].unique()
 
 # Split players: 70% training, 30% remaining
 train_ids, remaining_ids = train_test_split(
@@ -104,9 +53,48 @@ val_ids, test_ids = train_test_split(
     test_size=0.50,
     random_state=42
 )
-df_train = df_final[df_final["nfl_id"].isin(train_ids)]
-df_val = df_final[df_final["nfl_id"].isin(val_ids)]
-df_test = df_final[df_final["nfl_id"].isin(test_ids)]
+SPLITS = {"train": train_ids, "validation": val_ids, "test": test_ids}
+
+
+def build_analysis_plays(rscr=None):
+    """Reconstruct matched receiver-plays for hierarchical and coverage models."""
+    from separation.ber.analysis import build_play_table
+
+    return build_play_table(df_plays, df_wr, player_combine, SPLITS, rscr)
+
+
+def build_df_final(rscr=None):
+    """Return one row per eligible receiver and route across regular seasons."""
+    from separation.ber.analysis import build_final
+
+    return build_final(df_plays, df_wr, player_combine, SPLITS, rscr)
+
+
+def __getattr__(name):
+    # Upstream fitting imports data_prep before any prediction files exist.
+    labels = {"df_train": "train", "df_val": "validation", "df_test": "test"}
+    if name == "df_final" or name in labels:
+        if "df_final" not in globals():
+            globals()["df_final"] = build_df_final()
+        frame = globals()["df_final"]
+        if name == "df_final":
+            return frame
+        return frame.loc[frame.split.eq(labels[name])].copy()
+    raise AttributeError(name)
+
 
 if __name__ == "__main__":
-    print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--export-final", action="store_true")
+    parser.add_argument("--rscr", help="Optional CSV containing nfl_id and RSCR")
+    args = parser.parse_args()
+    if args.export_final:
+        frame = build_df_final(pd.read_csv(args.rscr) if args.rscr else None)
+        frame.to_csv("outputs/ber/df_final.csv", index=False)
+        print(frame.groupby("split").agg(
+            plays=("n_plays", "sum"), ratings=("route_ran", "size"),
+            receivers=("nfl_id", "nunique")))
+    else:
+        print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
