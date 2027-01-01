@@ -1,5 +1,6 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
+import separation_outputs as separation
 from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 # GO supplies a stem for RSCR only. Both speed-out labels map to NFL OUT.
@@ -106,10 +107,34 @@ val_ids, test_ids = train_test_split(
     test_size=0.50,
     random_state=42
 )
+
+# Average predictions and residuals in yards over scored plays only.
+# The model imports this module before its prediction files exist.
+scored = []
+for split, ids in (("train", train_ids), ("validation", val_ids), ("test", test_ids)):
+    if (separation.OUTPUT / separation.FILES[split]).exists():
+        predictions = separation.load_separation(split, plays=df_plays)
+        if not predictions["nfl_id"].isin(ids).all():
+            raise ValueError(f"Receiver split mismatch in {split} predictions")
+        scored.append(predictions)
+
+if scored:
+    separation_means = pd.concat(scored, ignore_index=True).groupby(keys, as_index=False).agg(
+        expected_separation=(separation.EXPECTED, "mean"),
+        adjusted_separation=(separation.ADJUSTED, "mean"),
+        scored_count=(separation.EXPECTED, "size"),
+    )
+    df_final = df_final.merge(separation_means, on=keys, how="left", validate="one_to_one")
+    df_final["scored_count"] = df_final["scored_count"].fillna(0).astype(int)
+else:
+    df_final["expected_separation"] = float("nan")
+    df_final["adjusted_separation"] = float("nan")
+    df_final["scored_count"] = 0
+
 df_train = df_final[df_final["nfl_id"].isin(train_ids)]
 df_val = df_final[df_final["nfl_id"].isin(val_ids)]
 df_test = df_final[df_final["nfl_id"].isin(test_ids)]
 
 if __name__ == "__main__":
-    print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
-    #print(df_wr.loc[0])
+    #print(pd.crosstab(df_plays["team_coverage_type"], df_plays["route_ran"]))
+    print(df_final.loc[0])
