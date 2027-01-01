@@ -1,7 +1,16 @@
 """Browse training receivers' Combine attempts, one panel per route attempt."""
-
+import os
+import sys
 from itertools import zip_longest
 from math import ceil
+from pathlib import Path
+
+if __name__ == "__main__" and not __package__:
+    # IDE Run File starts in the script directory. data_prep reads root-relative CSVs.
+    project_root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(project_root))
+    os.chdir(project_root)
+
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.widgets import Button
@@ -94,7 +103,6 @@ def browse(attempts):
     following.on_clicked(lambda event: show_page(1))
     show_page(0)
     plt.show()
-
 
 if __name__ == "__main__":
     browse(training_attempts())

@@ -27,7 +27,9 @@ plays = plays.merge(games.loc[games["season_type"].eq("REG")], on="game_id")
 
 players = pd.read_csv("nfl-big-data-bowl-2027/players.csv")
 df_names = players.loc[players["nfl_position"].eq("WR"), ["nfl_id", "display_name"]]
+
 # Keep individual plays for modeling and observed cells for the visualization.
+df_stems = df_stems.merge(df_names, on = "nfl_id")
 df_plays = plays.merge(df_names, on="nfl_id", validate="many_to_one").merge(
     player_combine, on=["nfl_id", "route_ran"], validate="many_to_one"
 )
@@ -88,7 +90,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--export-final", action="store_true")
-    parser.add_argument("--rscr", help="Optional CSV containing nfl_id and RSCR")
+    parser.add_argument("--rscr", help="CSV with nfl_id, RSCR and optional route_ran")
     args = parser.parse_args()
     if args.export_final:
         frame = build_df_final(pd.read_csv(args.rscr) if args.rscr else None)

@@ -16,6 +16,15 @@ class AnalysisTests(unittest.TestCase):
         with self.assertRaises(pd.errors.MergeError):
             attach_rscr(frame, pd.concat([ratings, ratings]))
 
+    def test_route_specific_rscr(self):
+        frame = pd.DataFrame({"nfl_id": [1, 1, 1], "route_ran": ["OUT", "SLANT", "HITCH"],
+                              "BER": [90., 100., 110.]})
+        scores = frame.iloc[:2][["nfl_id", "route_ran"]].assign(RSCR=[2., -1.])
+        result = attach_rscr(frame, scores)
+        np.testing.assert_allclose(result.BER_x_RSCR, [180., -100., np.nan])
+        with self.assertRaises(pd.errors.MergeError):
+            attach_rscr(frame, pd.concat([scores, scores]))
+
     def test_pair_matching_and_exclusion(self):
         plays = pd.DataFrame(dict(nfl_id=[1, 2], game_id=10, play_id=[1, 2],
                                   route_ran="OUT", team_coverage_type="COVER_1_MAN",

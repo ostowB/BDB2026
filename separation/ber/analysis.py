@@ -44,16 +44,19 @@ def training_pairs(plays, held, ratings):
 
 
 def attach_rscr(frame, rscr=None):
-    """Accept one numeric RSCR per WR. Leave unavailable values missing."""
+    """Match route-specific ratings or a single rating per receiver."""
     result = frame.drop(columns=["RSCR", "BER_x_RSCR"], errors="ignore")
     if rscr is None:
         result["RSCR"] = np.nan
     else:
-        scores = rscr[["nfl_id", "RSCR"]].copy()
+        keys = ["nfl_id"]
+        if "route_ran" in rscr.columns:
+            keys.append("route_ran")
+        scores = rscr[keys + ["RSCR"]].copy()
         scores["RSCR"] = pd.to_numeric(scores.RSCR, errors="raise")
-        if scores.nfl_id.isna().any() or np.isinf(scores.RSCR).any():
+        if scores[keys].isna().any().any() or np.isinf(scores.RSCR).any():
             raise ValueError("Invalid RSCR input")
-        result = result.merge(scores, how="left", on="nfl_id", validate="many_to_one")
+        result = result.merge(scores, how="left", on=keys, validate="many_to_one")
     result["BER_x_RSCR"] = result.BER * result.RSCR
     return result
 
