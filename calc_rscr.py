@@ -256,3 +256,4 @@ standings.index.name = "Rank"
 
 if __name__ == "__main__":
     print(standings.to_string())
+    print(df_final.loc[10])
