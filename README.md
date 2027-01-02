@@ -41,6 +41,8 @@ For coverage or hierarchical analysis, use `from data_prep import build_analysis
 
 Run `python -m rscr` to print the standings and write local `outputs/rscr/ratings.csv` and `outputs/rscr/standings.csv`. The ratings include Go for comparison. The NFL standings include Slant, Out and Hitch. Computing these scores does not require saved BER validation results.
 
+Run `python -m rscr.reliability` to check repeatability, rank ranges and timing sensitivity. See the [results and limits](rscr/RELIABILITY.md).
+
 After generating the separation and BER validation outputs, use `from rscr.calc_rscr import df_final` for the combined table with pair counts. The plain `data_prep.df_final` keeps RSCR empty. To export a combined table, run `python data_prep.py --export-final --rscr outputs/rscr/ratings.csv`.
 
 For play-level analysis, pass `ratings.reset_index()` from `rscr.calc_rscr` to `build_analysis_plays`. The join uses `nfl_id` and `route_ran`. Inputs without a route column must have one score per receiver. Duplicate keys fail. Unmatched RSCR values and their `BER_x_RSCR` products stay missing.
