@@ -17,6 +17,9 @@ from data_prep import RSCR_ROUTES, build_df_final, df_summary, df_stems, player_
 from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 START_SPEED_YPS = 1.0
+# Half a second of moving stem at 10 frames per second. Shorter stems, all of
+# them slants in the current data, hold too little movement to compare.
+MIN_MOVING_FRAMES = 5
 ROUTES = sorted(set(RSCR_ROUTES.values()))
 # "original" is the positional distance column used by the existing reports.
 CHANNELS = ["original", "acceleration", "velocity"]
@@ -84,15 +87,21 @@ def route_profiles(group):
     for route, attempts in group.groupby("route_ran"):
         paths = []
         path_lengths = []
-        motion_attempts[route] = []
+        motions = []
 
         for row in attempts.itertuples():
             path, motion = stem_profile(row)
+            # A short stem must not shorten a longer repeat or affect any pair.
+            if motion is None or len(motion) < MIN_MOVING_FRAMES:
+                continue
             paths.append(path)
             path_lengths.append(len(path))
+            motions.append(motion)
 
-            if motion is not None:
-                motion_attempts[route].append(motion)
+        # Withhold the route when no attempt has enough stem to compare.
+        if not paths:
+            continue
+        motion_attempts[route] = motions
 
         shared_length = min(path_lengths)
         trimmed_paths = []
