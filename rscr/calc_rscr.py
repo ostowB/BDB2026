@@ -23,24 +23,25 @@ CHANNELS = ["original", "acceleration", "velocity"]
 KEYS = ["nfl_id", "route_ran"]
 
 
-# 1. Keep positions from frame zero and motion from movement onset.
+# 1. Start position and motion at movement onset, so a slow start is not scored.
 # Extracts the position, acceleration and velocity measurements from one route attempt's stem.
 def stem_profile(row):
-    """Preserve the original full stem even if the movement window is too short."""
+    """Keep the path even if the movement window is too short for motion."""
     segments = segment_route(row.dir, row.s, row.x, row.route_ran)
     stem_indices = segments[0]
-
-    # Measure position in yards relative to the first tracking frame.
-    all_positions = np.column_stack((row.x, row.y))
-    stem_positions = all_positions[stem_indices]
-    starting_position = stem_positions[0]
-    relative_positions = stem_positions - starting_position
 
     start = None
     for frame_index in stem_indices:
         if row.s[frame_index] >= START_SPEED_YPS:
             start = frame_index
             break
+
+    # Measure position in yards relative to the first moving frame.
+    # Without any movement, keep the whole recorded stem.
+    all_positions = np.column_stack((row.x, row.y))
+    stem_positions = all_positions[stem_indices]
+    moving_positions = stem_positions[start or 0:]
+    relative_positions = moving_positions - moving_positions[0]
 
     if start is None:
         return relative_positions, None
@@ -104,7 +105,7 @@ def route_profiles(group):
     return average_paths, motion_attempts
 
 
-# 3. Compare two routes over their full overlapping stems.
+# 3. Compare two routes over their overlapping stems, from movement onset.
 # Calculates how far apart two route trajectories are over their overlapping stems.
 def position_distance(first_path, second_path):
     """Mean distance in yards between corresponding positions."""
