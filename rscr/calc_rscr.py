@@ -17,6 +17,9 @@ from data_prep import RSCR_ROUTES, build_df_final, df_summary, df_stems, player_
 from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 START_SPEED_YPS = 1.0
+# Every usable Out stem has at least 10 motion frames (1.0 s), so Out pairs are
+# compared over that common window and longer stems cannot drift further apart.
+OUT_WINDOW_FRAMES = 10
 ROUTES = sorted(set(RSCR_ROUTES.values()))
 # "original" is the positional distance column used by the existing reports.
 CHANNELS = ["original", "acceleration", "velocity"]
@@ -104,7 +107,7 @@ def route_profiles(group):
     return average_paths, motion_attempts
 
 
-# 3. Compare two routes over their full overlapping stems.
+# 3. Compare two routes over their overlapping stems, or a common window for Out pairs.
 # Calculates how far apart two route trajectories are over their overlapping stems.
 def position_distance(first_path, second_path):
     """Mean distance in yards between corresponding positions."""
@@ -150,8 +153,13 @@ def pair_distances(group):
     available_routes = sorted(paths.keys())
 
     for first, second in combinations(available_routes, 2):
-        position = position_distance(paths[first], paths[second])
-        acceleration, velocity = motion_distances(motions[first], motions[second])
+        # A None stop keeps the full overlap for pairs without an Out.
+        window = slice(OUT_WINDOW_FRAMES if "OUT" in (first, second) else None)
+        position = position_distance(paths[first][window], paths[second][window])
+        acceleration, velocity = motion_distances(
+            [motion[window] for motion in motions[first]],
+            [motion[window] for motion in motions[second]],
+        )
         yield first, second, position, acceleration, velocity
 
 

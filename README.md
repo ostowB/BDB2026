@@ -39,7 +39,7 @@ For coverage or hierarchical analysis, use `from data_prep import build_analysis
 
 ## Route-specific RSCR
 
-Run `python -m rscr` to print the standings and write local `outputs/rscr/ratings.csv` and `outputs/rscr/standings.csv`. The ratings include Go for comparison. The NFL standings include Slant, Out and Hitch. Computing these scores does not require saved BER validation results.
+Run `python -m rscr` to print the standings and write local `outputs/rscr/ratings.csv` and `outputs/rscr/standings.csv`. The ratings include Go for comparison. The NFL standings include Slant, Out and Hitch. Computing these scores does not require saved BER validation results. Comparisons that include an Out use only the first 10 frames (1.0 s), so a longer Out stem does not lower the score by itself.
 
 After generating the separation and BER validation outputs, use `from rscr.calc_rscr import df_final` for the combined table with pair counts. The plain `data_prep.df_final` keeps RSCR empty. To export a combined table, run `python data_prep.py --export-final --rscr outputs/rscr/ratings.csv`.
 
