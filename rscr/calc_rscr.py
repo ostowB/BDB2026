@@ -14,6 +14,7 @@ if __name__ == "__main__" and not __package__:
 import numpy as np
 import pandas as pd
 from data_prep import RSCR_ROUTES, build_df_final, df_summary, df_stems, player_ids, train_ids
+from rscr.quality import usable_attempts
 from segmentation.route_segmentation import FRAME_SECONDS, segment_route
 
 START_SPEED_YPS = 1.0
@@ -230,6 +231,8 @@ def average_pairs(pairs):
 # 6. Standardize within each route and give each channel one third of the rating.
 # Runs the entire calculation, re-standardizes the three attributes and averages them into the final RSCR.
 def calculate_rscr(attempts, receivers, training_ids):
+    # Screen first so bad recordings also stay out of the training averages.
+    attempts = usable_attempts(attempts)
     pairs = score_pairs(attempts, receivers, training_ids)
     routes, pair_counts = average_pairs(pairs)
     scores = standardize(routes, ["route_ran"], training_ids)
