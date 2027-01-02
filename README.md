@@ -14,6 +14,7 @@ Run commands from the repository root. Each package has a distinct role.
 | [separation](separation/) | Estimate expected separation and compute residuals | `python expected_separation.py all` |
 | [ber](ber/) | Score break efficiency | `python -m ber` |
 | [rscr](rscr/calc_rscr.py) | Score route stem consistency | `python -m rscr` |
+| [combine](combine/) | Compare both ratings with Combine numbers | `python -m combine` |
 
 Run RSCR with `python -m rscr` and import the combined table with `from rscr.calc_rscr import df_final`.
 
@@ -85,6 +86,7 @@ python -m ber
 python -m ber.validate
 python -m ber.coverage
 python -m rscr
+python -m combine
 python data_prep.py --export-final --rscr outputs/rscr/ratings.csv
 python -m unittest discover -s tests
 ```

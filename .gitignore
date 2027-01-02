@@ -35,6 +35,8 @@ secrets.json
 !/ber/coverage/comparison.csv
 !/ber/coverage/contrasts.csv
 !/ber/coverage/coverages.csv
+!/combine/metrics.csv
+!/combine/contrasts.csv
 
 # Python cache
 __pycache__/

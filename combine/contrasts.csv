@@ -1,0 +1,71 @@
+sample,model,baseline,receivers,mae_reduction,low,high,receivers_improved
+development,combine,route average,57,-0.0010,-0.0078,0.0059,0.5263
+development,ber,route average,57,0.0037,-0.0002,0.0075,0.5789
+development,rscr,route average,57,0.0000,0.0000,0.0000,0.0000
+development,ber + rscr,combine,57,0.0026,-0.0047,0.0096,0.6140
+development,combine + ber,combine,57,0.0019,-0.0030,0.0062,0.5439
+development,combine + rscr,combine,57,-0.0011,-0.0055,0.0025,0.5263
+development,combine + ber + rscr,combine,57,0.0012,-0.0041,0.0059,0.4912
+development,combine + ber x rscr,combine + ber + rscr,57,-0.0002,-0.0020,0.0015,0.4912
+development,all five drills + ber + rscr,all five drills,57,0.0020,-0.0008,0.0053,0.4035
+development,"combine + ber + rscr, by route","combine, by route",57,0.0005,-0.0034,0.0041,0.4561
+"development, 10+ plays",combine,route average,43,-0.0020,-0.0101,0.0060,0.5116
+"development, 10+ plays",ber,route average,43,0.0054,-0.0001,0.0116,0.5814
+"development, 10+ plays",rscr,route average,43,0.0000,0.0000,0.0000,0.0000
+"development, 10+ plays",ber + rscr,combine,43,0.0042,-0.0044,0.0129,0.6047
+"development, 10+ plays",combine + ber,combine,43,0.0024,-0.0042,0.0084,0.5349
+"development, 10+ plays",combine + rscr,combine,43,-0.0025,-0.0080,0.0021,0.5116
+"development, 10+ plays",combine + ber + rscr,combine,43,0.0006,-0.0062,0.0070,0.4884
+"development, 10+ plays",combine + ber x rscr,combine + ber + rscr,43,-0.0005,-0.0024,0.0015,0.3953
+"development, 10+ plays",all five drills + ber + rscr,all five drills,43,0.0025,-0.0005,0.0061,0.3953
+"development, 10+ plays","combine + ber + rscr, by route","combine, by route",43,0.0031,-0.0011,0.0075,0.5349
+"development, HITCH",combine,route average,54,0.0006,-0.0073,0.0084,0.5370
+"development, HITCH",ber,route average,54,0.0037,-0.0020,0.0093,0.5926
+"development, HITCH",rscr,route average,54,0.0000,0.0000,0.0000,0.0000
+"development, HITCH",ber + rscr,combine,54,0.0020,-0.0065,0.0105,0.5556
+"development, HITCH",combine + ber,combine,54,0.0002,-0.0054,0.0055,0.5370
+"development, HITCH",combine + rscr,combine,54,-0.0013,-0.0063,0.0034,0.4630
+"development, HITCH",combine + ber + rscr,combine,54,-0.0006,-0.0073,0.0055,0.5556
+"development, HITCH",combine + ber x rscr,combine + ber + rscr,54,0.0010,-0.0015,0.0043,0.3889
+"development, HITCH",all five drills + ber + rscr,all five drills,54,0.0005,-0.0031,0.0039,0.3889
+"development, HITCH","combine + ber + rscr, by route","combine, by route",54,0.0029,-0.0025,0.0086,0.5370
+"development, OUT",combine,route average,52,-0.0068,-0.0151,0.0013,0.4038
+"development, OUT",ber,route average,52,0.0074,-0.0026,0.0181,0.4615
+"development, OUT",rscr,route average,52,0.0000,0.0000,0.0000,0.0000
+"development, OUT",ber + rscr,combine,52,0.0095,0.0002,0.0191,0.5962
+"development, OUT",combine + ber,combine,52,0.0078,-0.0003,0.0158,0.6154
+"development, OUT",combine + rscr,combine,52,0.0003,-0.0048,0.0049,0.5192
+"development, OUT",combine + ber + rscr,combine,52,0.0061,-0.0017,0.0137,0.5962
+"development, OUT",combine + ber x rscr,combine + ber + rscr,52,-0.0012,-0.0042,0.0017,0.4615
+"development, OUT",all five drills + ber + rscr,all five drills,52,0.0044,0.0002,0.0090,0.5000
+"development, OUT","combine + ber + rscr, by route","combine, by route",52,0.0025,-0.0027,0.0075,0.5000
+"development, SLANT",combine,route average,52,0.0017,-0.0072,0.0110,0.5385
+"development, SLANT",ber,route average,52,0.0008,-0.0073,0.0088,0.4808
+"development, SLANT",rscr,route average,52,0.0000,0.0000,0.0000,0.0000
+"development, SLANT",ber + rscr,combine,52,-0.0015,-0.0119,0.0085,0.5577
+"development, SLANT",combine + ber,combine,52,-0.0017,-0.0094,0.0059,0.5192
+"development, SLANT",combine + rscr,combine,52,-0.0029,-0.0088,0.0025,0.4423
+"development, SLANT",combine + ber + rscr,combine,52,-0.0018,-0.0104,0.0066,0.5192
+"development, SLANT",combine + ber x rscr,combine + ber + rscr,52,-0.0002,-0.0037,0.0034,0.4231
+"development, SLANT",all five drills + ber + rscr,all five drills,52,0.0018,-0.0037,0.0079,0.4231
+"development, SLANT","combine + ber + rscr, by route","combine, by route",52,-0.0013,-0.0055,0.0026,0.4615
+validation,combine,route average,12,-0.0047,-0.0278,0.0173,0.5000
+validation,ber,route average,12,-0.0002,-0.0346,0.0273,0.5000
+validation,rscr,route average,12,0.0000,0.0000,0.0000,0.0000
+validation,ber + rscr,combine,12,0.0060,-0.0251,0.0356,0.5000
+validation,combine + ber,combine,12,0.0056,-0.0250,0.0322,0.5833
+validation,combine + rscr,combine,12,0.0059,-0.0132,0.0267,0.5000
+validation,combine + ber + rscr,combine,12,0.0093,-0.0224,0.0362,0.6667
+validation,combine + ber x rscr,combine + ber + rscr,12,0.0018,-0.0076,0.0137,0.4167
+validation,all five drills + ber + rscr,all five drills,12,0.0078,-0.0191,0.0320,0.5833
+validation,"combine + ber + rscr, by route","combine, by route",12,0.0010,-0.0067,0.0069,0.6667
+"validation, 10+ plays",combine,route average,11,0.0128,-0.0109,0.0396,0.6364
+"validation, 10+ plays",ber,route average,11,0.0031,-0.0364,0.0383,0.5455
+"validation, 10+ plays",rscr,route average,11,0.0000,0.0000,0.0000,0.0000
+"validation, 10+ plays",ber + rscr,combine,11,-0.0092,-0.0390,0.0208,0.3636
+"validation, 10+ plays",combine + ber,combine,11,-0.0034,-0.0355,0.0256,0.4545
+"validation, 10+ plays",combine + rscr,combine,11,-0.0089,-0.0331,0.0128,0.3636
+"validation, 10+ plays",combine + ber + rscr,combine,11,-0.0024,-0.0355,0.0278,0.5455
+"validation, 10+ plays",combine + ber x rscr,combine + ber + rscr,11,0.0032,-0.0083,0.0165,0.4545
+"validation, 10+ plays",all five drills + ber + rscr,all five drills,11,-0.0040,-0.0297,0.0195,0.4545
+"validation, 10+ plays","combine + ber + rscr, by route","combine, by route",11,0.0029,-0.0064,0.0106,0.7273
