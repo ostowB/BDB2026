@@ -23,6 +23,17 @@ CHANNELS = ["original", "acceleration", "velocity"]
 KEYS = ["nfl_id", "route_ran"]
 
 
+# Every drill runs toward +x. Left drills start near y = 40-45 yards and right
+# drills near y = 8-18, so the outside is +y on the left and -y on the right.
+def outside_sign(drill_name):
+    """Return the multiplier that makes positive sideways motion mean outside."""
+    if "_LEFT" in drill_name:
+        return 1
+    if "_RIGHT" in drill_name:
+        return -1
+    raise ValueError(f"No side in drill name: {drill_name}")
+
+
 # 1. Keep positions from frame zero and motion from movement onset.
 # Extracts the position, acceleration and velocity measurements from one route attempt's stem.
 def stem_profile(row):
@@ -35,6 +46,8 @@ def stem_profile(row):
     stem_positions = all_positions[stem_indices]
     starting_position = stem_positions[0]
     relative_positions = stem_positions - starting_position
+    side = outside_sign(row.drill_name)
+    relative_positions[:, 1] *= side
 
     start = None
     for frame_index in stem_indices:
@@ -55,7 +68,7 @@ def stem_profile(row):
     speed = np.asarray(row.s[window])
     angle = np.deg2rad(row.dir[window])
     vx = speed * np.sin(angle)
-    vy = speed * np.cos(angle)
+    vy = side * speed * np.cos(angle)
     acceleration = row.a[window]
     motion = np.column_stack((acceleration, vx, vy))  # yd/s², yd/s, yd/s
 
