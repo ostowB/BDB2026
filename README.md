@@ -14,6 +14,7 @@ Run commands from the repository root. Each package has a distinct role.
 | [separation](separation/) | Estimate expected separation and compute residuals | `python expected_separation.py all` |
 | [ber](ber/) | Score break efficiency | `python -m ber` |
 | [rscr](rscr/calc_rscr.py) | Score route stem consistency | `python -m rscr` |
+| [interaction](interaction/README.md) | Test whether BER matters more at high RSCR | `python -m interaction` |
 
 Run RSCR with `python -m rscr` and import the combined table with `from rscr.calc_rscr import df_final`.
 
@@ -86,10 +87,11 @@ python -m ber.validate
 python -m ber.coverage
 python -m rscr
 python data_prep.py --export-final --rscr outputs/rscr/ratings.csv
+python -m interaction
 python -m unittest discover -s tests
 ```
 
-Tested with Python 3.12. For training only, run `python expected_separation.py`. The separate `validate` and `test` stages require earlier stages in order. Running a stage overwrites its local outputs in `outputs/separation/`. The optional route browser also requires matplotlib.
+Tested with Python 3.12. For training only, run `python expected_separation.py`. The separate `validate` and `test` stages require earlier stages in order. Running a stage overwrites its local outputs in `outputs/separation/`. The optional route browser and `python -m interaction` also require matplotlib.
 
 ## Use the predictions
 
